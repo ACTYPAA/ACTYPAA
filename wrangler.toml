@@ -1,0 +1,19 @@
+name = "actypaa"
+main = "worker/index.js"
+compatibility_date = "2026-11-07"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[[r2_buckets]]
+binding = "SUBSCRIBERS"
+bucket_name = "actypaa-subscribers"
+
+# Set these before deployment. Access uses the same application for both paths.
+[vars]
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""

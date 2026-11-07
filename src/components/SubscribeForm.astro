@@ -1,0 +1,58 @@
+<form action="/api/subscribe" method="post" id="subscribe-form">
+  <label>
+    Your name <input name="name" autocomplete="name" required maxlength="120" />
+  </label>
+  <label>
+    Email address{" "}
+    <input
+      name="email"
+      type="email"
+      autocomplete="email"
+      required
+      maxlength="254"
+    />
+  </label>
+  <div hidden aria-hidden="true">
+    <label>
+      Leave this empty <input name="website" tabindex="-1" autocomplete="off" />
+    </label>
+  </div>
+  <label class="consent">
+    <input name="consent" type="checkbox" required /> I agree to receive ACTYPAA
+    email updates.
+  </label>
+  <button class="button button-primary" type="submit">
+    Subscribe
+  </button>
+  <p role="status" id="subscribe-status" aria-live="polite"></p>
+</form>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#subscribe-form");
+  const status = document.querySelector<HTMLElement>("#subscribe-status");
+  if (new URLSearchParams(location.search).get("success") === "1" && status)
+    status.textContent = "Thanks — you’re subscribed.";
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button")!;
+    button.disabled = true;
+    status!.textContent = "Submitting…";
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(
+          new FormData(form) as unknown as Record<string, string>,
+        ),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to subscribe.");
+      form.reset();
+      status!.textContent = "Thanks — you’re subscribed.";
+    } catch (error) {
+      status!.textContent =
+        error instanceof Error ? error.message : "Please try again later.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
