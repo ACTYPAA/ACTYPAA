@@ -1,0 +1,179 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SubscribeForm from "../components/SubscribeForm.astro";
+---
+
+<BaseLayout
+  title="ACTYPAA | ACT Young People in Alcoholics Anonymous"
+  description="ACT Young People in Alcoholics Anonymous, bringing members together in Canberra and hosting the ACTYPAA Convention."
+>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <p class="eyebrow">Canberra, ACT</p>
+
+        <h1>
+          Young in sobriety,
+          <br />
+          in age,
+          <br />
+          or at heart,
+          <br />
+          <span>in A.A.</span>
+        </h1>
+
+        <p class="hero-lead">
+          ACTYPAA brings together young people of Alcoholics Anonymous across
+          Canberra and the surrounding region.
+        </p>
+
+        <div class="hero-actions">
+          <a id="hero" class="button button-primary" href="#convention">
+            Convention 2027
+          </a>
+
+          <a class="button button-primary" href="#about">
+            Learn about ACTYPAA
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <p class="panel-label">Coming in 2027</p>
+
+        <h2>ACTYPAA Convention</h2>
+
+        <dl class="event-details">
+          <div>
+            <dt>Where</dt>
+            <dd>Canberra, ACT</dd>
+          </div>
+
+          <div>
+            <dt>When</dt>
+            <dd>Late 2027</dd>
+          </div>
+
+          <div>
+            <dt>Who</dt>
+            <dd>Members and friends of Alcoholics Anonymous</dd>
+          </div>
+        </dl>
+
+        <p class="panel-note">
+          More details, registration and programme information will be announced
+          as planning progresses.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container narrow">
+      <p class="eyebrow">About ACTYPAA</p>
+
+      <h2>A place to connect, participate and carry the message.</h2>
+
+      <p class="section-intro">
+        ACTYPAA stands for ACT Young People in Alcoholics Anonymous. The
+        committee exists to encourage participation, fellowship and service
+        among younger members of AA in the Canberra and wider region.
+      </p>
+
+      <p>
+        In AA, “young people” is about identification rather than an age limit.
+        In line with Tradition 3,{" "}
+        <em>"Anyone with a desire to stop drinking"</em> is welcome in
+        Alcoholics Anonymous.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section-muted" id="convention">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ACTYPAA 2027</p>
+          <h2>Convention information</h2>
+        </div>
+
+        <p>
+          This section will grow as details are confirmed over the coming year.
+        </p>
+      </div>
+
+      <div class="card-grid">
+        <article class="card">
+          <span class="card-number">01</span>
+          <h3>Programme</h3>
+          <p>
+            Speaker meetings, workshops, fellowship and other programme details
+            will be published here.
+          </p>
+          <a href="#">Programme coming soon</a>
+        </article>
+
+        <article class="card">
+          <span class="card-number">02</span>
+          <h3>Venue</h3>
+          <p>
+            Venue information, transport options and accessibility details will
+            be available once confirmed.
+          </p>
+          <a href="#">Venue details coming soon</a>
+        </article>
+
+        <article class="card">
+          <span class="card-number">03</span>
+          <h3>Registration</h3>
+          <p>
+            Registration information and ticket details will be added when
+            bookings open.
+          </p>
+          <a href="#register">Registration updates</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="get-involved">
+    <div class="container split-section">
+      <div>
+        <p class="eyebrow">Get involved</p>
+
+        <h2>Help build ACTYPAA.</h2>
+      </div>
+
+      <div>
+        <p>
+          ACTYPAA is being built through AA service. As planning develops, there
+          will be opportunities to get involved with convention organisation,
+          outreach and service.
+        </p>
+
+        <a class="text-link" href="#">
+          {" "}
+          Find out how to get involved →{" "}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section" id="register">
+    <div class="container cta-inner">
+      <div>
+        <p class="eyebrow eyebrow-light">ACTYPAA 2027</p>
+        <h2>Stay in the loop.</h2>
+
+        <p>
+          Registration isn't open yet, but announcements and updates will appear
+          here as planning progresses.
+        </p>
+      </div>
+
+      <div class="signup-widget">
+        <SubscribeForm />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
