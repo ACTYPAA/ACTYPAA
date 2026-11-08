@@ -1,0 +1,12 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Programme from "../components/programme/Programme";
+import programmeData from "../data/programme.json";
+---
+
+<BaseLayout
+    title="Convention Programme | ACTYPAA"
+    description="Explore the ACTYPAA Convention programme and save your favourite sessions."
+>
+    <Programme client:load data={programmeData} />
+</BaseLayout>

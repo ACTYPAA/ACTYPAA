@@ -1,0 +1,96 @@
+
+{
+  "days": [
+    {
+      "id": "friday",
+      "label": "Friday",
+      "date": "2027-11-19"
+    },
+    {
+      "id": "saturday",
+      "label": "Saturday",
+      "date": "2027-11-20"
+    },
+    {
+      "id": "sunday",
+      "label": "Sunday",
+      "date": "2027-11-21"
+    }
+  ],
+  "categories": {
+    "speaker": {
+      "label": "Speaker Meetings",
+      "colour": "#1f5a5a"
+    },
+    "workshop": {
+      "label": "Workshops",
+      "colour": "#7753a6"
+    },
+    "fellowship": {
+      "label": "Fellowship",
+      "colour": "#c27a27"
+    }
+  },
+  "sessions": [
+    {
+      "id": "opening",
+      "date": "2027-11-19",
+      "start": "19:00",
+      "end": "20:30",
+      "title": "Opening Speaker Meeting",
+      "description": "Welcome to the ACTYPAA Convention.",
+      "room": "Main Hall",
+      "category": "speaker"
+    },
+    {
+      "id": "friday-social",
+      "date": "2027-11-19",
+      "start": "20:30",
+      "end": "22:00",
+      "title": "Friday Night Fellowship",
+      "description": "An opportunity to connect with fellow members.",
+      "room": "Fellowship Area",
+      "category": "fellowship"
+    },
+    {
+      "id": "saturday-speaker",
+      "date": "2027-11-20",
+      "start": "09:00",
+      "end": "10:00",
+      "title": "Morning Speaker Meeting",
+      "description": "Experience, strength and hope.",
+      "room": "Main Hall",
+      "category": "speaker"
+    },
+    {
+      "id": "saturday-workshop",
+      "date": "2027-11-20",
+      "start": "10:30",
+      "end": "12:00",
+      "title": "Young People in Service",
+      "description": "A discussion about service and participation in AA.",
+      "room": "Workshop Room",
+      "category": "workshop"
+    },
+    {
+      "id": "saturday-panel",
+      "date": "2027-11-20",
+      "start": "10:30",
+      "end": "12:00",
+      "title": "Recovery and Fellowship",
+      "description": "Members share their experiences in recovery.",
+      "room": "Main Hall",
+      "category": "speaker"
+    },
+    {
+      "id": "closing",
+      "date": "2027-11-21",
+      "start": "10:00",
+      "end": "11:30",
+      "title": "Closing Speaker Meeting",
+      "description": "Closing reflections and fellowship.",
+      "room": "Main Hall",
+      "category": "speaker"
+    }
+  ]
+}
