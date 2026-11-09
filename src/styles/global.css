@@ -573,7 +573,7 @@ input:not([type="checkbox"]) {
 }
 
 .copyright {
-  margin-top: 3rem;
+  margin: 3rem 0 0;
   text-align: center;
 }
 

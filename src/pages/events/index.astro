@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ContentCard from "../../components/ContentCard.astro";
+import { getCollection } from "astro:content";
+import "../../styles/content.css";
+
+const events = (await getCollection("events"))
+    .filter((event) => !event.data.draft)
+    .sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
+---
+
+<BaseLayout
+    title="Events | ACTYPAA"
+    description="Explore upcoming ACTYPAA events and activities in Canberra."
+>
+    <section class="section">
+        <div class="container">
+            <header class="content-heading">
+                <p class="eyebrow">What's happening</p>
+                <h1>Events & activities.</h1>
+                <p>
+                    Join us for fellowship, fundraising and activities organised
+                    by ACTYPAA.
+                </p>
+            </header>
+
+            {events.length > 0 ? (
+                <div class="content-grid">
+                    {events.map((event) => (
+                        <ContentCard
+                            title={event.data.title}
+                            description={event.data.description}
+                            href={`/events/${event.id}/`}
+                            image={event.data.image}
+                            date={event.data.date}
+                            label={event.data.location}
+                        />
+                    ))}
+                </div>
+            ) : (
+                <div class="content-empty">
+                    <h2>Nothing on the calendar just yet.</h2>
+                    <p>
+                        We're working on some exciting activities. Check back
+                        soon for announcements.
+                    </p>
+                </div>
+            )}
+        </div>
+    </section>
+</BaseLayout>
