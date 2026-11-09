@@ -1,5 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
+import { contentApi } from "./cms/api.js";
+
 const keySets = new Map();
 const headers = {
   "Cache-Control": "no-store",
@@ -10,8 +12,8 @@ const local = (url, env) =>
   env.LOCAL_ADMIN === "true" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 
-export async function authorised(request, env) {
-  if (local(new URL(request.url), env)) return true;
+export async function authorised(request, env, cms = false) {
+  if (!cms && local(new URL(request.url), env)) return true;
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
   try {
     const issuer = `https://${env.ACCESS_TEAM_DOMAIN}`;
@@ -22,15 +24,29 @@ export async function authorised(request, env) {
       );
     const token = request.headers.get("Cf-Access-Jwt-Assertion");
     if (!token) return false;
-    await jwtVerify(token, keySets.get(issuer), {
-      issuer,
-      audience: env.ACCESS_AUD,
-      algorithms: ["RS256"],
-    });
-    return true;
+    return await verifyAdminToken(token, keySets.get(issuer), env, cms);
   } catch {
     return false;
   }
+}
+
+/** Verify claims against a trusted key source; only the configured Access JWKS is used by the request handler. */
+export async function verifyAdminToken(token, keys, env, cms = false) {
+  const { payload } = await jwtVerify(token, keys, {
+    issuer: `https://${env.ACCESS_TEAM_DOMAIN}`,
+    audience: env.ACCESS_AUD,
+    algorithms: ["RS256"],
+    requiredClaims: ["exp", "iat", "sub"],
+  });
+  if (!cms) return true;
+  const allowed = (env.CMS_ADMIN_EMAILS || "")
+    .split(",")
+    .map((v) => v.trim().toLowerCase())
+    .filter(Boolean);
+  return (
+    typeof payload.email === "string" &&
+    allowed.includes(payload.email.toLowerCase())
+  );
 }
 
 export function csv(rows) {
@@ -161,6 +177,17 @@ export default {
     if (admin && !(await authorised(request, env)))
       return json({ error: "Cloudflare Access sign-in required." }, 401);
     try {
+      if (
+        path === "/api/admin/content" ||
+        path.startsWith("/api/admin/content/")
+      ) {
+        if (!(await authorised(request, env, true)))
+          return json(
+            { error: "An authorised committee identity is required." },
+            403,
+          );
+        return await contentApi(request, env);
+      }
       if (path === "/api/subscribe") {
         if (request.method !== "POST")
           return new Response("Method not allowed", {
