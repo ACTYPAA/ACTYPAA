@@ -294,3 +294,122 @@
     display: none;
   }
 }
+.cms-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.cms-navigation button[aria-current] {
+  background: var(--color-primary);
+  color: white;
+}
+.cms-navigation span {
+  padding: 0.6rem;
+  color: var(--color-text);
+}
+.cms-navigation small {
+  display: block;
+  font-size: 0.65rem;
+}
+.dashboard-cards,
+.cms-editor {
+  padding: 1.5rem;
+}
+/* Override the public signup form's width and two-column grid. */
+form.cms-editor {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+.cms-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.cms-fields label,
+.cms-writing > label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.cms-wide {
+  grid-column: 1/-1;
+}
+.cms-editor fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-block: 1rem;
+  min-width: 0;
+}
+.cms-editor legend {
+  padding-inline: 0.4rem;
+  font-weight: 600;
+}
+.subscriber-admin :is(textarea, select) {
+  font: inherit;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-text);
+  width: 100%;
+  min-height: 44px;
+}
+.subscriber-admin textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+.cms-writing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.subscriber-admin .cms-body-input {
+  min-height: 450px;
+  font-family: monospace;
+  font-weight: 400;
+}
+.cms-preview {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  max-height: 700px;
+  overflow: auto;
+}
+.cms-preview img {
+  max-width: 100%;
+  height: auto;
+}
+.cms-preview h1 {
+  font-size: 2rem;
+}
+.subscriber-admin .cms-primary {
+  background: var(--color-primary);
+  color: white;
+}
+.subscriber-admin :is(textarea, select):focus-visible {
+  outline: 3px solid var(--color-accent-secondary);
+  outline-offset: 3px;
+}
+.subscriber-admin [role="alert"] {
+  border: 2px solid var(--color-primary);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 750px) {
+  .cms-fields,
+  .cms-writing {
+    grid-template-columns: 1fr;
+  }
+  .cms-editor {
+    padding: 0.8rem;
+  }
+  .cms-navigation {
+    gap: 0.3rem;
+  }
+  .cms-navigation span {
+    font-size: 0.75rem;
+  }
+}

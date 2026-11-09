@@ -1,2 +1,13 @@
 # Copy to .dev.vars for local Wrangler development only.
 LOCAL_ADMIN = "true"
+
+# CMS requires a real, verified Access token, including on localhost.
+# LOCAL_ADMIN only bypasses Access for the pre-existing subscriber APIs.
+# Configure these in Cloudflare; keep the private key in encrypted secrets.
+# GITHUB_APP_ID = ""
+# GITHUB_INSTALLATION_ID = ""
+# GITHUB_PRIVATE_KEY = "" # PKCS#8 PEM; never commit a real key
+# GITHUB_OWNER = ""
+# GITHUB_REPO = ""
+# GITHUB_BRANCH = ""
+# CMS_ADMIN_EMAILS = "committee@example.com"

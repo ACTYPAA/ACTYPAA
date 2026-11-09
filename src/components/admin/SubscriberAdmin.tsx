@@ -43,16 +43,6 @@ export default function SubscriberAdmin() {
   );
   return (
     <div className="subscriber-admin">
-      <nav className="admin-nav" aria-label="Admin navigation">
-        <a className="admin-brand" href="/admin/">
-          <span className="brand-icon">A</span> ACTYPAA{" "}
-          <span className="admin-badge">Admin</span>
-        </a>
-        <div>
-          <a href="/">Public site ↗</a>
-          <a href="/cdn-cgi/access/logout">Sign out</a>
-        </div>
-      </nav>
       <header className="admin-heading">
         <div>
           <p className="admin-eyebrow">YOUR COMMUNITY</p>
