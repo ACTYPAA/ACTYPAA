@@ -1,47 +1,185 @@
-# Astro Starter Kit: Minimal
+# ACTYPAA Website
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Website and convention information hub for **ACT Young People in Alcoholics Anonymous (ACTYPAA)**, built with Astro, React and Cloudflare.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+The project is designed to provide a straightforward experience for visitors and committee members while keeping hosting and ongoing infrastructure maintenance minimal. The public-facing website is primarily statically generated. Interactive functionality runs only where it is needed, and authorised editors can manage content through a custom administration interface without working directly with Git.
 
-## 🚀 Project Structure
+> **Project status:** Under development for the planned ACTYPAA convention. Programme sessions, dates, fundraising examples and other placeholder content are not official event announcements unless confirmed by the committee.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Features
+
+### Public website
+
+- Responsive ACTYPAA homepage and convention information
+- Searchable, filterable React convention programme with locally saved favourite sessions
+- Events and fundraising listings with individual Markdown-based pages
+- Signup form for convention updates
+- Custom 404 page and consistent site-wide branding
+
+### Administration
+
+- Unified React admin dashboard at `/admin/`
+- Subscriber listing, search and CSV/JSON exports, backed by Cloudflare R2
+- Custom Events and Fundraising CMS with post creation, editing, drafts, publishing and deletion
+- Markdown editor with preview, metadata fields and generated URL slugs
+- GitHub-backed content publishing with file SHA conflict detection
+- Cloudflare Access protection and server-side CMS authorisation
+
+The Convention Programme editor, Media Library and Site Settings editor are planned extensions, not completed CMS modules.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Public website | [Astro](https://astro.build/) |
+| Interactive interfaces | React and TypeScript |
+| Content | Markdown, Astro content collections and JSON |
+| Hosting and APIs | Cloudflare Workers and static assets |
+| Subscriber storage | Cloudflare R2 (JSON objects) |
+| Editorial source of truth | GitHub repository |
+| CMS publishing | Cloudflare Worker + GitHub App + GitHub Contents API |
+| Access control | Cloudflare Access with additional server-side CMS checks |
+| Validation | Zod |
+
+The public website does not require WordPress, PHP or a relational database. Content edits are committed to GitHub and become public after the existing Cloudflare deployment pipeline successfully builds the updated site.
+
+## Project layout
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+  components/
+    admin/             React administration UI
+    programme/         React convention programme
+  content/
+    events/            Event Markdown posts
+    fundraising/       Fundraising Markdown posts
+  data/                Programme and other structured data
+  lib/content.js       CMS validation and content safety
+  pages/               Astro pages and static content routes
+  content.config.ts    Astro content collection definitions
+worker/
+  cms/
+    api.js             CMS API handlers
+    documents.js       Markdown/frontmatter handling
+    github.js          GitHub App content provider
+  index.js             Worker request handling
+public/                 Static images, icons and other assets
+tests/                  Automated tests
+CMS.md                  CMS setup and operations
+SUBSCRIBERS.md          Subscriber system setup and operations
+.dev.vars.example       Local development configuration template
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Some files and directories may change as the application develops.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Getting started
 
-Any static assets, like images, can be placed in the `public/` directory.
+### Requirements
 
-## 🧞 Commands
+- Node.js and npm compatible with the versions required by `package.json`
+- Git
+- A local clone of this repository
+- Wrangler/Cloudflare access for testing Worker-backed functionality
 
-All commands are run from the root of the project, from a terminal:
+Install dependencies:
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+```bash
+npm ci
+```
 
-## 👀 Want to learn more?
+Start Astro's development server:
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+```bash
+npm run dev
+```
 
-## Administration
+Use the local URL reported by Astro (normally `http://localhost:4321`). Public, statically generated pages can be developed without production GitHub App credentials.
 
-See [CMS.md](CMS.md) for content editing, GitHub App authentication and validation. See [SUBSCRIBERS.md](SUBSCRIBERS.md) for the existing mailing-list setup.
+### Validation
+
+```bash
+npm test
+npm run check
+npm run build
+npx wrangler deploy --dry-run
+```
+
+`npm run check` runs Astro diagnostics. `npm run build` creates a production build, and Wrangler's dry run validates deployment packaging without publishing it. The automated tests do not replace testing real Cloudflare Access authentication or live GitHub operations.
+
+## Content and publishing
+
+Events and fundraising entries are Markdown files under `src/content/events/` and `src/content/fundraising/`. Their metadata is validated against the schemas in `src/content.config.ts`.
+
+The admin CMS exposes those fields through forms, so committee editors do not have to edit Markdown frontmatter or Git files themselves.
+
+1. Open the Access-protected `/admin/` interface.
+2. Select **Events** or **Fundraising**.
+3. Create or edit a post, including its metadata and Markdown body.
+4. Choose **Save draft** or **Publish**.
+5. The Worker validates the submission and commits the file to the configured GitHub branch.
+6. The existing Cloudflare Git integration builds and deploys the changed public website.
+
+**Save draft** writes `draft: true` and keeps the post excluded from public listings and generated post pages after deployment. **Publish** writes `draft: false`. A successful CMS save means the GitHub commit succeeded; it does **not** mean that the new website build is already live. Publication dates are metadata, not a scheduled publishing mechanism.
+
+The programme currently uses structured JSON with a React interface. Programme editing is not yet available through the custom CMS.
+
+## Cloudflare and GitHub configuration
+
+The deployed system combines Cloudflare Workers, an R2 bucket binding, Cloudflare Access and a GitHub App. **Never commit real credentials, private keys or `.dev.vars` files.**
+
+The CMS requires the following Worker configuration:
+
+| Setting | Purpose |
+| --- | --- |
+| `GITHUB_APP_ID` | GitHub App identifier |
+| `GITHUB_INSTALLATION_ID` | Installation identifier |
+| `GITHUB_PRIVATE_KEY` | Private key in PKCS#8 PEM format; store as an encrypted secret |
+| `GITHUB_OWNER` | Repository owner |
+| `GITHUB_REPO` | Repository name |
+| `GITHUB_BRANCH` | Branch used by the public deployment |
+| `CMS_ADMIN_EMAILS` | Comma-separated allowlist of CMS administrator emails |
+| `ACCESS_TEAM_DOMAIN` | Existing Cloudflare Access team hostname |
+| `ACCESS_AUD` | Existing Cloudflare Access application audience |
+
+The GitHub App must be installed only on the intended ACTYPAA repository, with **Repository contents: Read and write** and the automatically provided Metadata permission. CMS requests require valid Cloudflare Access identity claims and an allowed administrator email. `LOCAL_ADMIN=true` is **not** an authentication bypass for CMS APIs.
+
+The Access application must cover `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*` on every hostname where administration is exposed, including any enabled `workers.dev` address. Verify the deployed rules with both authorised and unauthorised identities. The Worker also validates CMS requests independently.
+
+For the complete GitHub App setup, security model, API contracts, troubleshooting and deployment verification, see **[CMS.md](CMS.md)**.
+
+For R2 bindings, subscriber signup and export behaviour, see **[SUBSCRIBERS.md](SUBSCRIBERS.md)**.
+
+## Security and privacy
+
+- Access to administrative pages and endpoints is restricted through Cloudflare Access.
+- CMS API requests additionally verify the signed Access JWT and email allowlist.
+- GitHub App credentials remain server-side; installation tokens are never sent to the browser.
+- Content operations are restricted to the supported collections and validated filenames.
+- The CMS uses validation, Markdown safety checks and GitHub SHA checks to prevent unsafe content writes and inadvertent overwrites.
+- Subscriber names and email addresses are personal information. R2 storage, exports and administrative access should remain private and limited to authorised committee members.
+- Avoid uploading or publishing identifying information about AA members without appropriate permission and consideration of anonymity.
+
+## Deployment
+
+The project uses an existing Cloudflare deployment pipeline connected to GitHub. Deployments rebuild the public Astro output when changes are committed to the configured branch. The exact external Cloudflare dashboard build settings are not stored in the supplied CMS diff and should be verified in the Cloudflare project configuration.
+
+Cloudflare routing settings, including `workers_dev` and custom `404-page` handling, should remain in the project's Wrangler configuration so that deployments do not reset dashboard-only changes.
+
+Before enabling production CMS publishing, test creation, editing, draft exclusion, publication, deletion and GitHub conflict handling against an isolated repository or staging branch. Then confirm the resulting public pages and the admin API access policies.
+
+## Maintenance and handover
+
+This website is intended to be maintainable by future ACTYPAA service members, even if they are not developers. Keep repository ownership, GitHub App installation, Cloudflare access and domain registration under appropriate organisational control with more than one trusted administrator able to recover access.
+
+Routine editorial updates should happen in the CMS. Technical maintenance should include dependency updates, automated checks, reviewing access permissions, verifying backups/recovery access to Git history and periodically testing the publishing workflow. Existing live public content can continue to be served even if the CMS is temporarily unavailable.
+
+## Further documentation
+
+- [CMS.md](CMS.md): Custom React CMS, GitHub App setup, API and security
+- [SUBSCRIBERS.md](SUBSCRIBERS.md): Signup, R2 storage and subscriber administration
+- [Astro documentation](https://docs.astro.build/)
+- [Cloudflare Workers documentation](https://developers.cloudflare.com/workers/)
+
+## About ACTYPAA
+
+ACTYPAA stands for **ACT Young People in Alcoholics Anonymous**. The site supports communication, fellowship, service and convention planning. Content is managed by the committee and should remain consistent with the principles and Traditions of Alcoholics Anonymous.
