@@ -1,0 +1,50 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ContentCard from "../../components/ContentCard.astro";
+import { getCollection } from "astro:content";
+import "../../styles/content.css";
+
+const posts = (await getCollection("fundraising"))
+    .filter((post) => !post.data.draft)
+    .sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
+---
+
+<BaseLayout
+    title="Fundraising | ACTYPAA"
+    description="ACTYPAA fundraising activities and announcements."
+>
+    <section class="section">
+        <div class="container">
+            <header class="content-heading">
+                <p class="eyebrow">Support the convention</p>
+                <h1>Fundraising.</h1>
+                <p>
+                    Discover ACTYPAA fundraising initiatives and ways to get
+                    involved.
+                </p>
+            </header>
+
+            {posts.length > 0 ? (
+                <div class="content-grid">
+                    {posts.map((post) => (
+                        <ContentCard
+                            title={post.data.title}
+                            description={post.data.description}
+                            href={`/fundraising/${post.id}/`}
+                            image={post.data.image}
+                            label="Fundraising"
+                        />
+                    ))}
+                </div>
+            ) : (
+                <div class="content-empty">
+                    <h2>Something's in the works.</h2>
+                    <p>
+                        Information about our fundraising initiatives will
+                        appear here once arrangements are confirmed.
+                    </p>
+                </div>
+            )}
+        </div>
+    </section>
+</BaseLayout>
