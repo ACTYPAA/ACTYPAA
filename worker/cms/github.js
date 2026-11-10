@@ -13,7 +13,7 @@ const fail = (status, message) => {
   throw new ContentError(status, message);
 };
 export class GitHubContentProvider {
-  constructor(env, transport = fetch) {
+  constructor(env, transport = (...args) => fetch(...args)) {
     this.env = env;
     this.transport = transport;
   }
