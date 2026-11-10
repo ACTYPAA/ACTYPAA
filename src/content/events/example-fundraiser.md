@@ -1,10 +1,10 @@
 ---
-title: "ACTYPAA Fundraising Event"
-description: "Join us for an afternoon of fellowship and fundraising."
+title: ACTYPAA Fundraising Event
+description: Join us for an afternoon of fellowship and fundraising.
 published: 2026-11-08
-date: 2027-03-20
-location: "Canberra, ACT"
 draft: false
+date: 2027-03-20
+location: Canberra, ACT
 ---
 
 ## About the event
@@ -18,3 +18,5 @@ arrangements will be announced as planning progresses.
 ## Getting involved
 
 Keep an eye on this page for updates.
+
+Testing update to fundraiser event…
