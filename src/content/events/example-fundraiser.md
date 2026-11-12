@@ -18,5 +18,3 @@ arrangements will be announced as planning progresses.
 ## Getting involved
 
 Keep an eye on this page for updates.
-
-Testing update to fundraiser event…
