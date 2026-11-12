@@ -4,7 +4,7 @@ import {
   slugSchema,
   documentSchema,
 } from "../../src/lib/content.js";
-import { GitHubContentProvider, ContentError } from "./github.js";
+import { contentProvider, ContentError } from "./github.js";
 const json = (value, status = 200) =>
   Response.json(value, {
     status,
@@ -46,10 +46,57 @@ export async function boundedJson(request) {
 export async function contentApi(
   request,
   env,
-  provider = new GitHubContentProvider(env),
+  provider = contentProvider(env),
 ) {
   try {
     const url = new URL(request.url);
+    if (
+      ["/api/admin/content/summary", "/api/admin/content/deployment"].includes(
+        url.pathname.replace(/\/$/, ""),
+      )
+    ) {
+      if (request.method !== "GET")
+        return json({ error: "Method not allowed." }, 405);
+      const liveSha = await liveRevision(request, env);
+      if (url.pathname.replace(/\/$/, "").endsWith("/deployment")) {
+        const sha = z
+          .string()
+          .regex(/^[a-f0-9]{40}$/)
+          .parse(url.searchParams.get("sha"));
+        return json(await provider.deployment(sha, liveSha));
+      }
+      const results = await Promise.allSettled(
+        collections.map(async (collection) => {
+          const { items: rows, warnings = [] } =
+            await provider.list(collection);
+          return {
+            collection,
+            total: rows.length,
+            drafts: rows.filter((row) => row.metadata.draft).length,
+            warnings,
+          };
+        }),
+      );
+      const activity = await Promise.allSettled([provider.recent()]);
+      const recent =
+        activity[0].status === "fulfilled" ? activity[0].value : [];
+      return json({
+        collections: results.map((result, index) =>
+          result.status === "fulfilled"
+            ? result.value
+            : {
+                collection: collections[index],
+                error: "Unable to load this collection.",
+              },
+        ),
+        recent,
+        activityError:
+          activity[0].status === "rejected"
+            ? "Recent activity is unavailable."
+            : null,
+        liveSha,
+      });
+    }
     const parts = url.pathname.replace(/\/$/, "").split("/").slice(4);
     const [collection, id] = parts;
     if (
@@ -73,14 +120,14 @@ export async function contentApi(
       return json(
         id
           ? { item: await provider.read(collection, id) }
-          : { items: await provider.list(collection) },
+          : await listing(provider, collection),
       );
     const input = await boundedJson(request);
     const sha = z.string().regex(/^[a-f0-9]{40}$/);
     if (request.method === "DELETE") {
       const value = z.object({ sha }).strict().parse(input);
-      await provider.remove(collection, id, value.sha);
-      return json({ ok: true });
+      const result = await provider.remove(collection, id, value.sha);
+      return json({ ok: true, commitSha: result?.commitSha || null });
     }
     const schema = documentSchema(collection).extend(
       request.method === "POST" ? { id: slugSchema } : { sha },
@@ -107,10 +154,44 @@ export async function contentApi(
         400,
       );
     if (error instanceof ContentError)
-      return json({ error: error.message }, error.status);
+      return Response.json(
+        {
+          error: error.message,
+          code: error.code,
+          retryAfter: error.retryAfter,
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            ...(error.retryAfter
+              ? { "Retry-After": String(error.retryAfter) }
+              : {}),
+          },
+        },
+      );
     return json(
       { error: "Content could not be processed. Try again later." },
       500,
     );
+  }
+}
+
+async function listing(provider, collection) {
+  return provider.list(collection);
+}
+async function liveRevision(request, env) {
+  try {
+    if (!env.ASSETS) return null;
+    const url = new URL("/build-info.json", request.url);
+    const response = await env.ASSETS.fetch(
+      new Request(url, { headers: { "Cache-Control": "no-cache" } }),
+    );
+    if (!response.ok) return null;
+    const result = await response.json();
+    return /^[a-f0-9]{40}$/.test(result.commit) ? result.commit : null;
+  } catch {
+    return null;
   }
 }

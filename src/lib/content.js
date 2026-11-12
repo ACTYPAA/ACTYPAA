@@ -59,10 +59,10 @@ export const metadataSchemas = {
       registrationUrl: url.optional(),
     })
     .strict()
-    .refine(
-      (v) => !v.endDate || Date.parse(v.endDate) >= Date.parse(v.date),
-      "End date must follow event date",
-    ),
+    .refine((v) => !v.endDate || Date.parse(v.endDate) >= Date.parse(v.date), {
+      message: "End date must follow event date",
+      path: ["endDate"],
+    }),
   fundraising: z
     .object({
       ...commonFields,

@@ -116,7 +116,7 @@ test("API create/read/update/delete with provider and conflict handling", async 
   const records = new Map();
   const provider = {
     async list() {
-      return [...records.values()];
+      return { items: [...records.values()], warnings: [] };
     },
     async read(c, id) {
       return records.get(id);
