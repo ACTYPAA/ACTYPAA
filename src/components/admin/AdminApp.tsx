@@ -1,12 +1,20 @@
 import { useState, type ReactNode } from "react";
 import SubscriberAdmin from "./SubscriberAdmin";
 import ContentAdmin from "./ContentAdmin";
+import Dashboard from "./Dashboard";
 import "./admin.css";
 export default function AdminApp() {
   const [section, setSection] = useState("Dashboard");
   const [dirty, setDirty] = useState(false);
   function navigate(next: string) {
-    if (dirty && !window.confirm("Discard your unsaved changes?")) return;
+    if (next === section) return;
+    if (
+      dirty &&
+      !window.confirm(
+        "Leave with unsaved changes or an operation in progress? Changes have not been confirmed in GitHub.",
+      )
+    )
+      return;
     setDirty(false);
     setSection(next);
   }
@@ -20,33 +28,7 @@ export default function AdminApp() {
         onDirty={setDirty}
       />
     );
-  else
-    content = (
-      <>
-        <header className="admin-heading">
-          <div>
-            <p className="admin-eyebrow">ACTYPAA COMMITTEE</p>
-            <h1>Dashboard</h1>
-            <p>Manage community updates and website content.</p>
-          </div>
-        </header>
-        <section className="admin-card dashboard-cards">
-          <h2>Welcome to your admin dashboard</h2>
-          <p>
-            Choose Events or Fundraising to create a post, save a draft, or
-            publish an update.
-          </p>
-          <p>
-            Changes are committed to GitHub. Public updates appear after the
-            website deployment completes.
-          </p>
-          <button onClick={() => navigate("Events")}>Manage events</button>{" "}
-          <button onClick={() => navigate("Fundraising")}>
-            Manage fundraising
-          </button>
-        </section>
-      </>
-    );
+  else content = <Dashboard navigate={navigate} />;
   return (
     <div className="subscriber-admin">
       <nav className="admin-nav" aria-label="Account">
@@ -71,7 +53,20 @@ export default function AdminApp() {
           >
             Public site ↗
           </a>
-          <a href="/cdn-cgi/access/logout">Sign out</a>
+          <a
+            href="/cdn-cgi/access/logout"
+            onClick={(event) => {
+              if (
+                dirty &&
+                !confirm(
+                  "Sign out with unsaved changes or an operation in progress? Check your local recovery copy before leaving.",
+                )
+              )
+                event.preventDefault();
+            }}
+          >
+            Sign out
+          </a>
         </div>
       </nav>
       <nav className="cms-navigation" aria-label="Admin sections">

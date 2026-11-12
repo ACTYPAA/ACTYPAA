@@ -2,13 +2,23 @@ import { importPKCS8, SignJWT } from "jose";
 import { collections, slugSchema } from "../../src/lib/content.js";
 import { parseContent, serializeContent } from "./documents.js";
 export class ContentError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code, retryAfter) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
-/** @typedef {{id:string, sha:string, metadata:Record<string, any>, body:string}} ContentRecord */
-/** @typedef {{list(collection:string):Promise<ContentRecord[]>, read(collection:string,id:string):Promise<ContentRecord>, save(collection:string,id:string,document:any,sha?:string):Promise<ContentRecord>, remove(collection:string,id:string,sha:string):Promise<void>}} ContentProvider */
+/** @typedef {{id:string, sha:string, commitSha?:string|null, metadata:Record<string, any>, body:string}} ContentRecord */
+/** @typedef {{state:string, sha:string, liveSha:string|null, message:string}} Deployment */
+/** @typedef {{
+ * list(collection:string):Promise<{items:ContentRecord[],warnings:string[]}>,
+ * read(collection:string,id:string):Promise<ContentRecord>,
+ * save(collection:string,id:string,document:any,sha?:string):Promise<ContentRecord>,
+ * remove(collection:string,id:string,sha:string):Promise<{commitSha?:string|null}>,
+ * recent():Promise<{sha:string,message:string,date?:string}[]>,
+ * deployment(sha:string,liveSha:string|null):Promise<Deployment>
+ * }} ContentProvider */
 const fail = (status, message) => {
   throw new ContentError(status, message);
 };
@@ -16,6 +26,7 @@ export class GitHubContentProvider {
   constructor(env, transport = (...args) => fetch(...args)) {
     this.env = env;
     this.transport = transport;
+    this.documents = new Map();
   }
   path(collection, id) {
     if (
@@ -26,47 +37,104 @@ export class GitHubContentProvider {
     return `src/content/${collection}${id === undefined ? "" : `/${id}.md`}`;
   }
   async request(path, options = {}, token) {
-    let response;
-    try {
-      response = await this.transport(`https://api.github.com${path}`, {
-        ...options,
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2026-03-10",
-          "User-Agent": "ACTYPAA-CMS",
-          Authorization: `Bearer ${token || (await this.token())}`,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(20000),
-      });
-    } catch (error) {
-      if (error instanceof ContentError) throw error;
-      fail(502, "GitHub is unavailable. Try again later.");
-    }
-    if (!response.ok) {
+    const authorization = token || (await this.token());
+    const reading = !options.method || options.method === "GET";
+    for (let attempt = 0; attempt < (reading ? 2 : 1); attempt++) {
+      let response;
+      try {
+        // Preserve the wrapper: Workers native fetch must not bind to this provider.
+        response = await this.transport(`https://api.github.com${path}`, {
+          ...options,
+          headers: {
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2026-03-10",
+            "User-Agent": "ACTYPAA-CMS",
+            Authorization: `Bearer ${authorization}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(10000),
+        });
+      } catch {
+        if (reading && attempt === 0) continue;
+        throw new ContentError(
+          502,
+          reading
+            ? "GitHub is unavailable. Try again later."
+            : "The save result could not be confirmed. Check the latest repository version before retrying.",
+          reading ? undefined : "uncertain_write",
+        );
+      }
+      if (response.ok) {
+        try {
+          return await response.json();
+        } catch {
+          throw new ContentError(
+            502,
+            "GitHub returned an unreadable response. Check the latest version before retrying.",
+            reading ? undefined : "uncertain_write",
+          );
+        }
+      }
       if (
         response.status === 429 ||
         (response.status === 403 &&
           (response.headers.get("x-ratelimit-remaining") === "0" ||
             response.headers.has("retry-after")))
-      )
-        fail(429, "GitHub rate limit reached. Try again later.");
+      ) {
+        const wait = Number(response.headers.get("retry-after"));
+        const reset = Number(response.headers.get("x-ratelimit-reset"));
+        const retry =
+          wait > 0
+            ? wait
+            : reset > 0
+              ? reset - Math.floor(Date.now() / 1000)
+              : 60;
+        throw new ContentError(
+          429,
+          "GitHub rate limit reached. Wait before refreshing or saving again.",
+          "rate_limit",
+          Math.min(3600, Math.max(1, retry)),
+        );
+      }
       if (response.status === 404)
         fail(404, "Content or configured repository was not found.");
       if ([409, 422].includes(response.status))
-        fail(
+        throw new ContentError(
           409,
-          "Content changed or the slug already exists. Reload before trying again.",
+          "The repository changed or this web address already exists. Your local edits are preserved.",
+          "conflict",
         );
+      if (
+        reading &&
+        attempt === 0 &&
+        [502, 503, 504].includes(response.status)
+      ) {
+        await response.body?.cancel();
+        continue;
+      }
       fail(
         502,
         "GitHub could not complete this operation. Check repository permissions and branch rules.",
       );
     }
-    return response.json();
   }
   async token() {
-    if (this.accessToken && this.expires > Date.now() + 60000)
+    if (this.tokenPromise) return this.tokenPromise;
+    this.tokenPromise = this.createToken();
+    try {
+      return await this.tokenPromise;
+    } finally {
+      this.tokenPromise = null;
+    }
+  }
+  async createToken(checks = false) {
+    if (
+      checks &&
+      this.checkAccessToken &&
+      this.checkExpires > Date.now() + 60000
+    )
+      return this.checkAccessToken;
+    if (!checks && this.accessToken && this.expires > Date.now() + 60000)
       return this.accessToken;
     const e = this.env;
     if (
@@ -104,11 +172,18 @@ export class GitHubContentProvider {
           method: "POST",
           body: JSON.stringify({
             repositories: [e.GITHUB_REPO],
-            permissions: { contents: "write" },
+            permissions: checks ? { checks: "read" } : { contents: "write" },
           }),
         },
         jwt,
       );
+      if (!result.token || !Number.isFinite(Date.parse(result.expires_at)))
+        fail(502, "GitHub returned an invalid installation token.");
+      if (checks) {
+        this.checkAccessToken = result.token;
+        this.checkExpires = Date.parse(result.expires_at);
+        return result.token;
+      }
       this.accessToken = result.token;
       this.expires = Date.parse(result.expires_at);
       return this.accessToken;
@@ -131,18 +206,25 @@ export class GitHubContentProvider {
       entry.encoding !== "base64" ||
       entry.size > 120000
     )
-      fail(502, "This file cannot be edited in the CMS.");
+      throw new ContentError(
+        502,
+        "This file cannot be edited in the CMS.",
+        "invalid_document",
+      );
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(
         Uint8Array.from(atob(entry.content.replace(/\s/g, "")), (c) =>
           c.charCodeAt(0),
         ),
       );
-      return { id, sha: entry.sha, ...parseContent(collection, text) };
+      const item = { id, sha: entry.sha, ...parseContent(collection, text) };
+      this.remember(collection, item);
+      return item;
     } catch {
-      fail(
+      throw new ContentError(
         502,
         `The document ${id} has unsupported content or metadata. Correct it in the repository before editing.`,
+        "invalid_document",
       );
     }
   }
@@ -153,17 +235,43 @@ export class GitHubContentProvider {
     if (!Array.isArray(entries) || entries.length >= 1000)
       fail(502, "Content directory is too large or invalid.");
     const rows = [];
-    for (const entry of entries) {
-      if (entry.type !== "file" || !entry.name.endsWith(".md")) continue;
-      const id = entry.name.slice(0, -3);
-      if (!slugSchema.safeParse(id).success)
-        fail(
-          502,
-          "A content filename is unsupported. Use lowercase words separated by hyphens.",
-        );
-      rows.push(await this.read(collection, id));
+    const warnings = [];
+    const files = entries.filter(
+      (entry) => entry.type === "file" && entry.name.endsWith(".md"),
+    );
+    for (let offset = 0; offset < files.length; offset += 4) {
+      const batch = await Promise.allSettled(
+        files.slice(offset, offset + 4).map(async (entry) => {
+          const id = entry.name.slice(0, -3);
+          if (!slugSchema.safeParse(id).success)
+            throw new ContentError(
+              502,
+              `Unsupported filename: ${entry.name}`,
+              "invalid_document",
+            );
+          const cached = this.documents.get(`${collection}/${id}`);
+          return cached && entry.sha && cached.sha === entry.sha
+            ? cached
+            : this.read(collection, id);
+        }),
+      );
+      for (const result of batch) {
+        if (result.status === "fulfilled") rows.push(result.value);
+        else if (
+          result.reason instanceof ContentError &&
+          (result.reason.code === "invalid_document" ||
+            result.reason.status === 404)
+        )
+          warnings.push(result.reason.message);
+        else throw result.reason;
+      }
     }
-    return rows;
+    return { items: rows, warnings };
+  }
+  remember(collection, item) {
+    this.documents.set(`${collection}/${item.id}`, item);
+    if (this.documents.size > 100)
+      this.documents.delete(this.documents.keys().next().value);
   }
   async save(collection, id, document, sha) {
     const text = serializeContent(collection, document);
@@ -181,10 +289,17 @@ export class GitHubContentProvider {
         branch: this.env.GITHUB_BRANCH,
       }),
     });
-    return { id, sha: result.content.sha, ...document };
+    const item = {
+      id,
+      sha: result.content.sha,
+      commitSha: result.commit?.sha || null,
+      ...document,
+    };
+    this.remember(collection, item);
+    return item;
   }
   async remove(collection, id, sha) {
-    await this.request(await this.endpoint(collection, id), {
+    const result = await this.request(await this.endpoint(collection, id), {
       method: "DELETE",
       body: JSON.stringify({
         message: `cms: delete ${collection}/${id}`,
@@ -192,5 +307,107 @@ export class GitHubContentProvider {
         branch: this.env.GITHUB_BRANCH,
       }),
     });
+    this.documents.delete(`${collection}/${id}`);
+    return { commitSha: result.commit?.sha || null };
   }
+  async recent() {
+    await this.token();
+    const commits = await this.request(
+      `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits?sha=${encodeURIComponent(this.env.GITHUB_BRANCH)}&path=src/content&per_page=6`,
+    );
+    return commits.map((entry) => ({
+      sha: entry.sha,
+      message: entry.commit.message.split("\n")[0].slice(0, 300),
+      date: entry.commit.committer?.date,
+    }));
+  }
+  async deployment(sha, liveSha) {
+    if (!/^[a-f0-9]{40}$/.test(sha)) fail(400, "Invalid commit SHA.");
+    if (sha === liveSha)
+      return {
+        state: "deployed",
+        sha,
+        liveSha,
+        message: "This commit is live on this website.",
+      };
+    const base = { sha, liveSha: liveSha || null };
+    if (!this.env.GITHUB_DEPLOYMENT_CHECK)
+      return {
+        ...base,
+        state: "unverified",
+        message:
+          "Commit saved. Live deployment is not yet verified; build progress tracking is not configured.",
+      };
+    await this.token();
+    // A separate read-only token keeps optional Checks permissions from disrupting content writes.
+    const checkToken = await this.createToken(true);
+    const data = await this.request(
+      `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits/${sha}/check-runs?check_name=${encodeURIComponent(this.env.GITHUB_DEPLOYMENT_CHECK)}&filter=latest&per_page=100`,
+      {},
+      checkToken,
+    );
+    return classifyDeployment(
+      sha,
+      liveSha,
+      data.check_runs || [],
+      this.env.GITHUB_DEPLOYMENT_CHECK,
+    );
+  }
+}
+export function classifyDeployment(sha, liveSha, runs, name) {
+  const base = { sha, liveSha: liveSha || null };
+  if (sha === liveSha)
+    return {
+      ...base,
+      state: "deployed",
+      message: "This commit is live on this website.",
+    };
+  const check = runs
+    .filter((run) => run.name === name && run.head_sha === sha)
+    .sort((a, b) => b.id - a.id)[0];
+  if (!check)
+    return {
+      ...base,
+      state: "pending",
+      message: "Commit saved. Waiting for the configured deployment check.",
+    };
+  if (check.status !== "completed")
+    return {
+      ...base,
+      state: "pending",
+      message: "Deployment is queued or building for this commit.",
+    };
+  if (check.conclusion === "success")
+    return {
+      ...base,
+      state: "built",
+      message:
+        "Build check succeeded. Waiting to verify this commit on the live website.",
+    };
+  if (
+    [
+      "failure",
+      "cancelled",
+      "timed_out",
+      "action_required",
+      "startup_failure",
+    ].includes(check.conclusion)
+  )
+    return {
+      ...base,
+      state: "failed",
+      message:
+        "Deployment check failed or was cancelled. The saved commit is still in GitHub.",
+    };
+  return {
+    ...base,
+    state: "unverified",
+    message:
+      "The build check did not confirm a deployment. Check the build pipeline.",
+  };
+}
+const providers = new WeakMap();
+export function contentProvider(env) {
+  if (!providers.has(env)) providers.set(env, new GitHubContentProvider(env));
+  return providers.get(env);
 }

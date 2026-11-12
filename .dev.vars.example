@@ -11,3 +11,9 @@ LOCAL_ADMIN = "true"
 # GITHUB_REPO = ""
 # GITHUB_BRANCH = ""
 # CMS_ADMIN_EMAILS = "committee@example.com"
+
+# Optional: exact production check-run name; grant the App Checks: read first.
+# Uses a separate read-only token and does not change content-writing permissions.
+# GITHUB_DEPLOYMENT_CHECK = "Cloudflare production check name"
+# SITE_COMMIT_SHA is a BUILD environment variable for non-Cloudflare CI only.
+# Workers Builds supplies WORKERS_CI_COMMIT_SHA automatically.
