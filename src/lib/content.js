@@ -46,6 +46,7 @@ export const commonFields = {
     .max(2000)
     .refine(safeUrl, "Use an http(s) URL or site path")
     .optional(),
+  imageAlt: z.string().max(500).optional(),
   published: date,
   draft: z.boolean().default(false),
 };

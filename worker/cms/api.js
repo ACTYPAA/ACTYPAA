@@ -5,6 +5,8 @@ import {
   documentSchema,
 } from "../../src/lib/content.js";
 import { contentProvider, ContentError } from "./github.js";
+import { uploadedNames } from "../media/references.js";
+import { GitHubMediaProvider } from "../media/provider.js";
 const json = (value, status = 200) =>
   Response.json(value, {
     status,
@@ -13,7 +15,7 @@ const json = (value, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-export async function boundedJson(request) {
+export async function boundedJson(request, limit = 120000) {
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new ContentError(400, "Expected JSON.");
   const reader = request.body?.getReader();
@@ -24,7 +26,7 @@ export async function boundedJson(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 120000) {
+    if (size > limit) {
       await reader.cancel();
       throw new ContentError(413, "Document is too large.");
     }
@@ -133,6 +135,15 @@ export async function contentApi(
       request.method === "POST" ? { id: slugSchema } : { sha },
     );
     const value = schema.parse(input);
+    const localImages = uploadedNames(value, url.origin);
+    if (localImages.length) {
+      const { items } = await new GitHubMediaProvider(provider).list();
+      if (localImages.some((name) => !items.some((item) => item.name === name)))
+        throw new ContentError(
+          400,
+          "A selected library image no longer exists. Choose or upload a replacement before saving.",
+        );
+    }
     const item = await provider.save(
       collection,
       id || value.id,
