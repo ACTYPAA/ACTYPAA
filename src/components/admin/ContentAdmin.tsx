@@ -4,6 +4,9 @@ import { slugify, documentSchema, safeUrl } from "../../lib/content.js";
 import "../../styles/content.css";
 import { adminApi as api, ApiError } from "./api";
 import DeploymentStatus from "./DeploymentStatus";
+import MediaPicker from "./MediaPicker";
+import { mediaPreview } from "./media-client";
+import { markdownImage } from "../../lib/media.js";
 import {
   formatMarkdown,
   readRecovery,
@@ -17,6 +20,7 @@ type Metadata = {
   published: string;
   draft: boolean;
   image?: string;
+  imageAlt?: string;
   date?: string;
   endDate?: string;
   location?: string;
@@ -59,6 +63,7 @@ export default function ContentAdmin({
   const [conflict, setConflict] = useState(false);
   const [copyText, setCopyText] = useState("");
   const [commit, setCommit] = useState("");
+  const [picker, setPicker] = useState<"featured" | "body" | null>(null);
   const [retryUntil, setRetryUntil] = useState(0);
   useEffect(() => {
     try {
@@ -519,6 +524,33 @@ export default function ContentAdmin({
       )}
       {commit && <DeploymentStatus sha={commit} />}
       {message && <p role="status">{message}</p>}
+      {picker && post && (
+        <MediaPicker
+          onClose={() => setPicker(null)}
+          onSelect={(item, alt) => {
+            if (picker === "featured") {
+              setPost({
+                ...post,
+                metadata: { ...post.metadata, image: item.url, imageAlt: alt },
+              });
+            } else {
+              const input = bodyInput.current;
+              const start = input?.selectionStart ?? post.body.length;
+              const end = input?.selectionEnd ?? start;
+              const insertion = markdownImage(item.url, alt);
+              setPost({
+                ...post,
+                body:
+                  post.body.slice(0, start) +
+                  "\n" +
+                  insertion +
+                  "\n" +
+                  post.body.slice(end),
+              });
+            }
+          }}
+        />
+      )}
       {post ? (
         <form
           ref={form}
@@ -595,7 +627,41 @@ export default function ContentAdmin({
                 )}
               </div>
               {field("published", "Publication date", "date", true)}
-              {field("image", "Image URL or site path")}
+              <div className="cms-field cms-wide">
+                {field("image", "Image URL or site path")}
+                <div>
+                  <button type="button" onClick={() => setPicker("featured")}>
+                    {post.metadata.image
+                      ? "Replace image"
+                      : "Choose or upload image"}
+                  </button>{" "}
+                  {post.metadata.image && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPost({
+                          ...post,
+                          metadata: {
+                            ...post.metadata,
+                            image: undefined,
+                            imageAlt: undefined,
+                          },
+                        })
+                      }
+                    >
+                      Remove image
+                    </button>
+                  )}
+                </div>
+                {post.metadata.image && safeUrl(post.metadata.image) && (
+                  <img
+                    className="cms-selected-image"
+                    src={mediaPreview(post.metadata.image)}
+                    alt={post.metadata.imageAlt || ""}
+                  />
+                )}
+              </div>
+              {field("imageAlt", "Image alt text")}
               {collection === "events" ? (
                 <>
                   {field("date", "Event date", "date", true)}
@@ -642,6 +708,9 @@ export default function ContentAdmin({
                     </button>
                   ))}
                 </div>
+                <button type="button" onClick={() => setPicker("body")}>
+                  Insert image from library
+                </button>
                 <label htmlFor="markdown-body">Markdown</label>
                 <textarea
                   id="markdown-body"
@@ -669,7 +738,10 @@ export default function ContentAdmin({
                 <h1>{post.metadata.title}</h1>
                 <p>{post.metadata.description}</p>
                 {post.metadata.image && safeUrl(post.metadata.image) && (
-                  <img src={post.metadata.image} alt="" />
+                  <img
+                    src={mediaPreview(post.metadata.image)}
+                    alt={post.metadata.imageAlt || ""}
+                  />
                 )}
                 {collection === "events" && post.metadata.date && (
                   <p>
@@ -689,6 +761,18 @@ export default function ContentAdmin({
                 )}
                 <ReactMarkdown
                   skipHtml
+                  components={{
+                    img: ({ src, alt }) => (
+                      <img
+                        src={
+                          typeof src === "string"
+                            ? mediaPreview(src)
+                            : undefined
+                        }
+                        alt={alt || ""}
+                      />
+                    ),
+                  }}
                   urlTransform={(url) => (safeUrl(url) ? url : "")}
                 >
                   {post.body}

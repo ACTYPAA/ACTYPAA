@@ -6,6 +6,7 @@ const common = {
   title: z.string().min(1),
   description: z.string().min(1),
   image: z.string().optional(),
+  imageAlt: z.string().max(500).optional(),
   published: z.coerce.date(),
   draft: z.boolean().default(false),
 };

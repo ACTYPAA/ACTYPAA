@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import SubscriberAdmin from "./SubscriberAdmin";
 import ContentAdmin from "./ContentAdmin";
 import Dashboard from "./Dashboard";
+import MediaLibrary from "./MediaLibrary";
 import "./admin.css";
 export default function AdminApp() {
   const [section, setSection] = useState("Dashboard");
@@ -28,6 +29,8 @@ export default function AdminApp() {
         onDirty={setDirty}
       />
     );
+  else if (section === "Media Library")
+    content = <MediaLibrary onDirty={setDirty} />;
   else content = <Dashboard navigate={navigate} />;
   return (
     <div className="subscriber-admin">
@@ -70,7 +73,13 @@ export default function AdminApp() {
         </div>
       </nav>
       <nav className="cms-navigation" aria-label="Admin sections">
-        {["Dashboard", "Subscribers", "Events", "Fundraising"].map((name) => (
+        {[
+          "Dashboard",
+          "Subscribers",
+          "Events",
+          "Fundraising",
+          "Media Library",
+        ].map((name) => (
           <button
             key={name}
             aria-current={section === name ? "page" : undefined}
@@ -79,13 +88,11 @@ export default function AdminApp() {
             {name}
           </button>
         ))}
-        {["Convention Programme", "Media Library", "Site Settings"].map(
-          (name) => (
-            <span key={name}>
-              {name} <small>Coming later</small>
-            </span>
-          ),
-        )}
+        {["Convention Programme", "Site Settings"].map((name) => (
+          <span key={name}>
+            {name} <small>Coming later</small>
+          </span>
+        ))}
       </nav>
       {content}
     </div>

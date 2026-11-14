@@ -25,7 +25,7 @@ The project is designed to provide a straightforward experience for visitors and
 - GitHub-backed content publishing with file SHA conflict detection
 - Cloudflare Access protection and server-side CMS authorisation
 
-The Convention Programme editor, Media Library and Site Settings editor are planned extensions, not completed CMS modules.
+The Media Library supports uploading, previewing, describing and selecting artwork within Events and Fundraising. Convention Programme and Site Settings remain planned extensions.
 
 ## Technology
 
@@ -172,6 +172,14 @@ Before enabling production CMS publishing, test creation, editing, draft exclusi
 This website is intended to be maintainable by future ACTYPAA service members, even if they are not developers. Keep repository ownership, GitHub App installation, Cloudflare access and domain registration under appropriate organisational control with more than one trusted administrator able to recover access.
 
 Routine editorial updates should happen in the CMS. Technical maintenance should include dependency updates, automated checks, reviewing access permissions, verifying backups/recovery access to Git history and periodically testing the publishing workflow. Existing live public content can continue to be served even if the CMS is temporarily unavailable.
+
+## Media management
+
+Use **Media Library** in admin or **Choose or upload image** inside a post. Upload JPEG, PNG or WebP artwork, review the optimised preview, give it a name/description, and upload explicitly. Images are stored as WebP under `public/uploads/` with repository-backed metadata, and become publicly available after deployment. No GitHub interaction is required for editors.
+
+Source files are limited to 12 MiB and 24 million pixels; output is limited to 2000px per side and 750 KiB. SVG, HTML, GIF and animated images are excluded. The server independently decodes pixels using a Worker-only Wasm dependency. Media selection preserves post edits, supports per-use alt text and ordinary Markdown insertion, and blocks deletion of images referenced by saved Events/Fundraising drafts or published files. Existing posts remain compatible; `imageAlt` is optional.
+
+Existing GitHub App/Access configuration is reused without new secrets or bindings. Custom build watch filters must include `public/uploads/`. The library has a 200-image / 50 MiB current-file cap; Git history still grows after deletion. Check Worker CPU/subrequest allowances for decoding and scans. See [CMS.md](CMS.md#media-library) for API contracts, permissions, limits, concurrency and deployment details. `npm test` includes media validation/provider tests; optional `npm run test:media:browser` exercises both editors with real image optimisation and simulated repository writes (Playwright setup is documented in CMS.md).
 
 ## Further documentation
 

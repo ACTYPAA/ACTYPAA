@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 import { contentApi } from "./cms/api.js";
+import { mediaApi } from "./media/api.js";
 
 const keySets = new Map();
 const headers = {
@@ -179,14 +180,19 @@ export default {
     try {
       if (
         path === "/api/admin/content" ||
-        path.startsWith("/api/admin/content/")
+        path.startsWith("/api/admin/content/") ||
+        path === "/api/admin/media" ||
+        path.startsWith("/api/admin/media/")
       ) {
         if (!(await authorised(request, env, true)))
           return json(
             { error: "An authorised committee identity is required." },
             403,
           );
-        return await contentApi(request, env);
+        return path === "/api/admin/media" ||
+          path.startsWith("/api/admin/media/")
+          ? await mediaApi(request, env)
+          : await contentApi(request, env);
       }
       if (path === "/api/subscribe") {
         if (request.method !== "POST")
