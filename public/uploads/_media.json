@@ -1,13 +1,4 @@
 {
   "version": 1,
-  "items": {
-    "front-page-18874bf3-ac28-4c43-9ed3-862010feeada.webp": {
-      "alt": "Picture of front page",
-      "width": 1900,
-      "height": 911,
-      "bytes": 42876,
-      "mime": "image/webp",
-      "uploadedAt": "2026-11-15T03:05:56.395Z"
-    }
-  }
+  "items": {}
 }
