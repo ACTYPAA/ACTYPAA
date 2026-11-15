@@ -22,3 +22,16 @@ GITHUB_INSTALLATION_ID = ""
 GITHUB_OWNER = ""
 GITHUB_REPO = "ACTYPAA"
 GITHUB_BRANCH = "master"
+
+[previews.vars]
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+GITHUB_APP_ID = ""
+GITHUB_INSTALLATION_ID = ""
+GITHUB_OWNER = ""
+GITHUB_REPO = "ACTYPAA"
+GITHUB_BRANCH = "preview"
+
+[[previews.r2_buckets]]
+binding = "SUBSCRIBERS"
+bucket_name = "actypaa-subscribers-preview"
