@@ -117,7 +117,7 @@ test("formatting preserves surrounding Markdown and returns an editable selectio
   for (const kind of ["bold", "italic", "heading", "list", "quote", "link"])
     assert.ok(formatMarkdown("", 0, 0, kind).body.length > 0);
 });
-test("only an exact live revision confirms deployment; build success alone does not", () => {
+test("exact revisions confirm deployment without checks; build success alone does not", () => {
   const check = {
     id: 1,
     name: "Production",

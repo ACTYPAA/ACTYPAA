@@ -6,6 +6,7 @@ export default function DeploymentStatus({ sha }: { sha: string }) {
       state: string;
       message: string;
       liveSha?: string;
+      checkState?: string;
     }>(),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
@@ -61,10 +62,19 @@ export default function DeploymentStatus({ sha }: { sha: string }) {
         {status?.liveSha && status.liveSha !== sha && (
           <small>
             Current website revision: <code>{status.liveSha.slice(0, 10)}</code>
-            . A different revision is live.
+            .{" "}
+            {status.state === "deployed"
+              ? "This newer live build includes the saved commit."
+              : "Inclusion of the saved commit in this live build is not verified."}
           </small>
         )}
       </div>
+      {status?.checkState === "failed" && (
+        <p role="alert">
+          The deployment check failed or was cancelled. The saved commit remains
+          in GitHub.
+        </p>
+      )}
       {error && (
         <p role="alert">
           Deployment status unavailable: {error} Your saved commit is

@@ -100,7 +100,8 @@ export default function Dashboard({
         </p>
         <p>
           Saving creates a GitHub commit. Public changes require a successful
-          deployment.
+          deployment. A newer live build also counts when GitHub confirms it
+          includes the saved commit.
         </p>
       </section>
       {data?.recent[0] && <DeploymentStatus sha={data.recent[0].sha} />}

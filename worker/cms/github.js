@@ -10,7 +10,7 @@ export class ContentError extends Error {
   }
 }
 /** @typedef {{id:string, sha:string, commitSha?:string|null, metadata:Record<string, any>, body:string}} ContentRecord */
-/** @typedef {{state:string, sha:string, liveSha:string|null, message:string}} Deployment */
+/** @typedef {{state:string, sha:string, liveSha:string|null, message:string, checkState?:string}} Deployment */
 /** @typedef {{
  * list(collection:string):Promise<{items:ContentRecord[],warnings:string[]}>,
  * read(collection:string,id:string):Promise<ContentRecord>,
@@ -27,6 +27,7 @@ export class GitHubContentProvider {
     this.env = env;
     this.transport = transport;
     this.documents = new Map();
+    this.comparisons = new Map();
   }
   path(collection, id) {
     if (
@@ -321,37 +322,103 @@ export class GitHubContentProvider {
       date: entry.commit.committer?.date,
     }));
   }
+  async compareDeployment(sha, liveSha) {
+    const key = `${sha}:${liveSha}`;
+    if (this.comparisons.has(key)) return this.comparisons.get(key);
+    // Immutable full-SHA pairs have immutable ancestry. Share concurrent lookups and
+    // bound the warm-isolate cache; failures/unknown data must be retried later.
+    const pending = (async () => {
+      await this.token();
+      const data = await this.request(
+        `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/compare/${sha}...${liveSha}?per_page=1`,
+      );
+      if (!["identical", "ahead", "behind", "diverged"].includes(data?.status))
+        throw new ContentError(502, "Commit comparison is unavailable.");
+      return data.status;
+    })();
+    this.comparisons.set(key, pending);
+    if (this.comparisons.size > 100)
+      this.comparisons.delete(this.comparisons.keys().next().value);
+    try {
+      return await pending;
+    } catch (error) {
+      if (this.comparisons.get(key) === pending) this.comparisons.delete(key);
+      throw error;
+    }
+  }
   async deployment(sha, liveSha) {
     if (!/^[a-f0-9]{40}$/.test(sha)) fail(400, "Invalid commit SHA.");
-    if (sha === liveSha)
-      return {
-        state: "deployed",
+    liveSha =
+      typeof liveSha === "string" && /^[a-f0-9]{40}$/.test(liveSha)
+        ? liveSha
+        : null;
+    if (sha === liveSha) return classifyDeployment(sha, liveSha, [], "");
+    const base = { sha, liveSha };
+    let comparison;
+    let comparisonRateLimited = false;
+    if (liveSha) {
+      try {
+        comparison = await this.compareDeployment(sha, liveSha);
+      } catch (error) {
+        comparisonRateLimited =
+          error instanceof ContentError && error.status === 429;
+      }
+      if (comparison === "ahead" || comparison === "identical")
+        return {
+          ...base,
+          state: "deployed",
+          message:
+            comparison === "ahead"
+              ? "The live website build includes this saved commit and newer commits."
+              : "This commit is live on this website.",
+        };
+    }
+    const fallback = {
+      ...base,
+      state: comparison === "behind" ? "pending" : "unverified",
+      message:
+        comparison === "behind"
+          ? "The live website build is older than this saved commit. Waiting for deployment."
+          : comparison === "diverged"
+            ? "The saved commit and live website build have diverged. Inclusion in the live build is not verified."
+            : liveSha
+              ? "GitHub commit comparison is unavailable. Live deployment could not be verified."
+              : "Commit saved. No live build revision is available for deployment verification.",
+    };
+    if (!this.env.GITHUB_DEPLOYMENT_CHECK || comparisonRateLimited)
+      return fallback;
+    try {
+      await this.token();
+      // Preserve the independent Checks token: tracking permissions cannot affect publishing.
+      const checkToken = await this.createToken(true);
+      const data = await this.request(
+        `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits/${sha}/check-runs?check_name=${encodeURIComponent(this.env.GITHUB_DEPLOYMENT_CHECK)}&filter=latest&per_page=100`,
+        {},
+        checkToken,
+      );
+      if (!Array.isArray(data?.check_runs))
+        throw new ContentError(502, "Build checks are unavailable.");
+      const check = classifyDeployment(
         sha,
         liveSha,
-        message: "This commit is live on this website.",
-      };
-    const base = { sha, liveSha: liveSha || null };
-    if (!this.env.GITHUB_DEPLOYMENT_CHECK)
+        data.check_runs,
+        this.env.GITHUB_DEPLOYMENT_CHECK,
+      );
+      // Ancestry remains authoritative. Checks add progress/failure details but
+      // cannot make an older or divergent live build contain the saved commit.
+      if (comparison === "behind" || comparison === "diverged")
+        return {
+          ...fallback,
+          checkState: check.state,
+          message: `${fallback.message} ${check.message}`,
+        };
+      return { ...check, message: `${fallback.message} ${check.message}` };
+    } catch {
       return {
-        ...base,
-        state: "unverified",
-        message:
-          "Commit saved. Live deployment is not yet verified; build progress tracking is not configured.",
+        ...fallback,
+        message: `${fallback.message} Build-check status is also unavailable. Your saved commit is unaffected.`,
       };
-    await this.token();
-    // A separate read-only token keeps optional Checks permissions from disrupting content writes.
-    const checkToken = await this.createToken(true);
-    const data = await this.request(
-      `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits/${sha}/check-runs?check_name=${encodeURIComponent(this.env.GITHUB_DEPLOYMENT_CHECK)}&filter=latest&per_page=100`,
-      {},
-      checkToken,
-    );
-    return classifyDeployment(
-      sha,
-      liveSha,
-      data.check_runs || [],
-      this.env.GITHUB_DEPLOYMENT_CHECK,
-    );
+    }
   }
 }
 export function classifyDeployment(sha, liveSha, runs, name) {
