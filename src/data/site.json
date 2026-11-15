@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "general": {
+    "title": "ACTYPAA | ACT Young People in Alcoholics Anonymous",
+    "description": "ACT Young People in Alcoholics Anonymous, bringing members together in Canberra and hosting the ACTYPAA Convention.",
+    "organisationName": "ACTYPAA",
+    "introduction": "ACTYPAA brings together young people of Alcoholics Anonymous across Canberra and the surrounding region.",
+    "location": "Canberra, ACT"
+  },
+  "homepage": {
+    "heroHeading": "Young in sobriety,\nin age,\nor at heart,\nin A.A.",
+    "conventionLabel": "Convention 2027",
+    "aboutLabel": "Learn about ACTYPAA",
+    "aboutHeading": "A place to connect, participate and carry the message.",
+    "aboutText": "ACTYPAA stands for ACT Young People in Alcoholics Anonymous. The committee exists to encourage participation, fellowship and service among younger members of AA in the Canberra and wider region.",
+    "involvedHeading": "Help build ACTYPAA.",
+    "involvedText": "ACTYPAA is being built through AA service. As planning develops, there will be opportunities to get involved with convention organisation, outreach and service.",
+    "involvedLabel": "Find out how to get involved",
+    "newsletterHeading": "Stay in the loop.",
+    "newsletterText": "Registration isn't open yet, but announcements and updates will appear here as planning progresses."
+  },
+  "convention": {
+    "name": "ACTYPAA Convention",
+    "announcement": "Coming in 2027",
+    "dateNote": "Late 2027",
+    "startDate": "",
+    "startTime": "",
+    "endDate": "",
+    "endTime": "",
+    "venueName": "",
+    "venueAddress": "",
+    "description": "",
+    "registrationUrl": "",
+    "information": "More details, registration and programme information will be announced as planning progresses."
+  },
+  "contact": { "email": "", "phone": "", "message": "" },
+  "social": { "facebook": "", "instagram": "" },
+  "footer": { "note": "" }
+}

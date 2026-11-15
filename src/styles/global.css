@@ -674,3 +674,28 @@ input:not([type="checkbox"]) {
     grid-column: 1;
   }
 }
+
+.settings-lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+/* Committee text can be longer than the original copy without widening the page. */
+.hero-content,
+.hero-panel,
+.brand-text {
+  min-width: 0;
+}
+.hero-content h1,
+.hero-lead,
+.site-brand,
+.site-footer,
+.section-intro,
+.panel-note {
+  overflow-wrap: anywhere;
+}

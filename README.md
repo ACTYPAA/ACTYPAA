@@ -25,7 +25,7 @@ The project is designed to provide a straightforward experience for visitors and
 - GitHub-backed content publishing with file SHA conflict detection
 - Cloudflare Access protection and server-side CMS authorisation
 
-The Media Library supports uploading, previewing, describing and selecting artwork within Events and Fundraising. Convention Programme and Site Settings remain planned extensions.
+The Media Library supports uploading, previewing, describing and selecting artwork within Events and Fundraising. Site Settings now manages approved public text, convention/contact details, social links and the footer note. Convention Programme remains a planned extension.
 
 ## Technology
 
@@ -180,6 +180,14 @@ Use **Media Library** in admin or **Choose or upload image** inside a post. Uplo
 Source files are limited to 12 MiB and 24 million pixels; output is limited to 2000px per side and 750 KiB. SVG, HTML, GIF and animated images are excluded. The server independently decodes pixels using a Worker-only Wasm dependency. Media selection preserves post edits, supports per-use alt text and ordinary Markdown insertion, and blocks deletion of images referenced by saved Events/Fundraising drafts or published files. Existing posts remain compatible; `imageAlt` is optional.
 
 Existing GitHub App/Access configuration is reused without new secrets or bindings. Custom build watch filters must include `public/uploads/`. The library has a 200-image / 50 MiB current-file cap; Git history still grows after deletion. Check Worker CPU/subrequest allowances for decoding and scans. See [CMS.md](CMS.md#media-library) for API contracts, permissions, limits, concurrency and deployment details. `npm test` includes media validation/provider tests; optional `npm run test:media:browser` exercises both editors with real image optimisation and simulated repository writes (Playwright setup is documented in CMS.md).
+
+## Site Settings
+
+Committee members can edit **Site Settings** in admin, review the before/after changes, and explicitly save/publish one GitHub-backed document at `src/data/site.json`. It supplies the homepage, shared header/footer, convention/contact pages and subscription introduction at build time. Unconfirmed dates, venues and optional public links can stay blank. Layout, AA identity/Tradition statements, consent wording, copyright and technical configuration remain protected in source code.
+
+The editor provides field validation, local recovery with field-by-field reconciliation against newer repository settings and commit/deployment tracking. A commit is not proof that changes are live; the existing deployment pipeline must succeed. No new dependencies, secrets, bindings or permissions are required. Custom build watch filters must include `src/data/site.json`. Page-specific metadata and individual programme sessions remain source maintained. Overall convention dates come from Site Settings across the homepage, convention page and programme. Official sessions outside confirmed dates or opening/closing times block publication; session endings must be later on the same day, and unconfirmed times add no restrictions; example sessions remain explicitly illustrative and require acknowledgement when dates differ. See [CMS.md](CMS.md#site-settings) for editable fields, API/security details, recovery and testing.
+
+Run `npm test`, `npm run check` and `npm run build` for normal validation; `npm run test:settings:build` checks actual public rendering and restores its temporary settings changes. An optional `npm run test:settings:browser` suite covers the editing workflow with simulated repository writes.
 
 ## Further documentation
 

@@ -1,12 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Programme from "../components/programme/Programme";
-import programmeData from "../data/programme.json";
+import { site, programme, conventionWhen } from "../data/site";
+import { programmeDays } from "../lib/programme.js";
+const programmeData = { ...programme, days: programmeDays(programme.sessions) };
 ---
 
 <BaseLayout
-    title="Convention Programme | ACTYPAA"
-    description="Explore the ACTYPAA Convention programme and save your favourite sessions."
+  title={`${site.convention.name} Programme | ACTYPAA`}
+  description="Explore the ACTYPAA Convention programme and save your favourite sessions."
 >
-    <Programme client:load data={programmeData} />
+  <Programme
+    client:load
+    data={programmeData}
+    conventionName={site.convention.name}
+    conventionWhen={conventionWhen}
+    datesConfirmed={!!site.convention.startDate}
+  />
 </BaseLayout>

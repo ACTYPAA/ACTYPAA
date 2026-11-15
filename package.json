@@ -15,7 +15,9 @@
     "verify": "npm run test && npm run check && npm run build",
     "preview:cloudflare": "wrangler dev --port 8789",
     "deploy": "npm run build && wrangler deploy",
-    "test:media:browser": "node tests/media.browser.mjs"
+    "test:media:browser": "node tests/media.browser.mjs",
+    "test:settings:build": "node tests/settings.build.mjs",
+    "test:settings:browser": "node tests/settings.browser.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.8",

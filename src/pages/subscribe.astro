@@ -1,12 +1,13 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SubscribeForm from "../components/SubscribeForm.astro";
+import { site } from "../data/site";
 ---
 
 <BaseLayout title="Subscribe | ACTYPAA">
   <section class="container narrow" style="padding-block: 4rem">
-    <h1>Stay in the loop</h1>
-    <p>Sign up for ACTYPAA news and event updates.</p>
+    <h1>{site.homepage.newsletterHeading}</h1>
+    <p>{site.homepage.newsletterText}</p>
     <SubscribeForm />
     <p>
       <small>

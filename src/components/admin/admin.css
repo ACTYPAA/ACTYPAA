@@ -681,3 +681,68 @@ form.cms-editor {
     margin-bottom: 0.5rem;
   }
 }
+.cms-settings-section {
+  border-top: 1px solid var(--color-border);
+  padding-block: 1rem;
+}
+.cms-settings-section > summary {
+  font-size: 1.1rem;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--color-heading);
+  padding-block: 0.4rem;
+}
+.cms-settings-section > summary:focus-visible {
+  outline: 3px solid var(--color-accent-secondary);
+  outline-offset: 3px;
+}
+.cms-settings-section > p {
+  margin-block: 0.7rem 1rem;
+}
+.cms-settings-diff {
+  list-style: none;
+  padding: 0;
+}
+.cms-settings-diff li {
+  padding-block: 1rem;
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.cms-settings-diff dl {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.cms-settings-diff dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.cms-settings textarea {
+  font-weight: 400;
+}
+
+/* Recovery comparisons and explicit programme acknowledgements. */
+.cms-recovery fieldset {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-block: 1rem;
+}
+.cms-recovery legend {
+  font-weight: 600;
+}
+.cms-settings-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.subscriber-admin .cms-settings-choice input {
+  width: 1.2rem;
+  min-height: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 auto;
+  accent-color: var(--color-primary);
+}

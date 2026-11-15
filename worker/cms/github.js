@@ -313,14 +313,28 @@ export class GitHubContentProvider {
   }
   async recent() {
     await this.token();
-    const commits = await this.request(
-      `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits?sha=${encodeURIComponent(this.env.GITHUB_BRANCH)}&path=src/content&per_page=6`,
+    const pages = await Promise.all(
+      ["src/content", "src/data/site.json"].map((path) =>
+        this.request(
+          `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}/commits?sha=${encodeURIComponent(this.env.GITHUB_BRANCH)}&path=${encodeURIComponent(path)}&per_page=6`,
+        ),
+      ),
     );
-    return commits.map((entry) => ({
-      sha: entry.sha,
-      message: entry.commit.message.split("\n")[0].slice(0, 300),
-      date: entry.commit.committer?.date,
-    }));
+    const commits = [
+      ...new Map(pages.flat().map((entry) => [entry.sha, entry])).values(),
+    ];
+    return commits
+      .sort((a, b) =>
+        (b.commit.committer?.date || "").localeCompare(
+          a.commit.committer?.date || "",
+        ),
+      )
+      .slice(0, 6)
+      .map((entry) => ({
+        sha: entry.sha,
+        message: entry.commit.message.split("\n")[0].slice(0, 300),
+        date: entry.commit.committer?.date,
+      }));
   }
   async compareDeployment(sha, liveSha) {
     const key = `${sha}:${liveSha}`;

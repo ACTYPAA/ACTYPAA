@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site, conventionWhen } from "../data/site";
+---
+
+<BaseLayout
+  title={`${site.convention.name} | ACTYPAA`}
+  description={site.convention.description || site.general.description}
+>
+  <section class="section">
+    <div class="container narrow">
+      {site.convention.announcement && (
+        <p class="eyebrow">{site.convention.announcement}</p>
+      )}
+      <h1>{site.convention.name}</h1>
+      {site.convention.description && (
+        <p class="section-intro">{site.convention.description}</p>
+      )}
+      <dl class="event-details">
+        <div>
+          <dt>When</dt>
+          <dd>{conventionWhen}</dd>
+        </div>
+        <div>
+          <dt>Venue</dt>
+          <dd>{site.convention.venueName || "Venue to be confirmed"}</dd>
+        </div>
+        {site.convention.venueAddress && (
+          <div>
+            <dt>Address</dt>
+            <dd class="settings-lines">{site.convention.venueAddress}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Location</dt>
+          <dd>{site.general.location}</dd>
+        </div>
+      </dl>
+      {site.convention.information && <p>{site.convention.information}</p>}
+      <div class="hero-actions">
+        <a
+          class="button button-primary"
+          href={site.convention.registrationUrl || "/#register"}
+        >
+          {site.convention.registrationUrl
+            ? "Register for the convention"
+            : "Get registration updates"}
+        </a>
+        <a class="button" href="/programme/">
+          View programme
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
