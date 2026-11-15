@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 import { contentApi } from "./cms/api.js";
 import { mediaApi } from "./media/api.js";
+import { settingsApi } from "./settings/api.js";
 
 const keySets = new Map();
 const headers = {
@@ -182,13 +183,20 @@ export default {
         path === "/api/admin/content" ||
         path.startsWith("/api/admin/content/") ||
         path === "/api/admin/media" ||
-        path.startsWith("/api/admin/media/")
+        path.startsWith("/api/admin/media/") ||
+        path === "/api/admin/settings" ||
+        path.startsWith("/api/admin/settings/")
       ) {
         if (!(await authorised(request, env, true)))
           return json(
             { error: "An authorised committee identity is required." },
             403,
           );
+        if (
+          path === "/api/admin/settings" ||
+          path.startsWith("/api/admin/settings/")
+        )
+          return await settingsApi(request, env);
         return path === "/api/admin/media" ||
           path.startsWith("/api/admin/media/")
           ? await mediaApi(request, env)

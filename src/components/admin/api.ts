@@ -15,9 +15,20 @@ export async function adminApi(
   body?: unknown,
   signal?: AbortSignal,
 ) {
+  return requestAdmin(`/api/admin/content/${path}`, method, body, signal);
+}
+export async function settingsRequest(method = "GET", body?: unknown) {
+  return requestAdmin("/api/admin/settings", method, body);
+}
+async function requestAdmin(
+  url: string,
+  method: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) {
   let response: Response;
   try {
-    response = await fetch(`/api/admin/content/${path}`, {
+    response = await fetch(url, {
       method,
       cache: "no-store",
       headers: body ? { "Content-Type": "application/json" } : undefined,

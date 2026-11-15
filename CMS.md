@@ -1,6 +1,6 @@
 # ACTYPAA content administration
 
-The React application at `/admin/` contains Dashboard, Subscribers, Events, Fundraising and Media Library. Convention Programme and Site Settings remain inactive. Subscriber storage and exports still use the existing R2 APIs. Content operations use the standalone Worker and GitHub Contents API; no content is stored in R2. Astro remains static; draft filtering and existing fields are unchanged. Both collections now accept optional `imageAlt` text for featured images.
+The React application at `/admin/` contains Dashboard, Subscribers, Events, Fundraising, Media Library and Site Settings. Convention Programme remains inactive. Subscriber storage and exports still use the existing R2 APIs. Content operations use the standalone Worker and GitHub Contents API; no content is stored in R2. Astro remains static; draft filtering and existing fields are unchanged. Both collections now accept optional `imageAlt` text for featured images.
 
 ## Setup before enabling content editing
 
@@ -101,13 +101,13 @@ Initial implementation added `zod`, `yaml`, `react-markdown`, `mdast-util-from-m
 
 ## Validation and limitations
 
-Run `npm test`, `npm run check`, and `npm run build`. There are 62 focused Node tests across subscriber, initial CMS, polish and media test files. A local Worker bundle can be checked with `npx wrangler deploy --dry-run` (never run an actual deploy during testing). Tests cover existing document round trips, slug/path safety, validation, safe Markdown, create/update/delete through a test-only provider, duplicate and stale SHA conflicts, CSRF, request limits, missing configuration, upstream status mapping, real RSA-signed JWT claim enforcement and GitHub App signing/token scope using intercepted transport. Existing subscriber tests still cover registration, storage, pagination, exports and unauthorised requests. Draft-filter assertions cover both public indexes and individual routes; the static production build validates current content against Astro's authoritative schemas. An additional local build check temporarily created CMS-generated published/draft fixtures in both collections, verified schema acceptance and published routes/listings, verified drafts were absent from both routes and indexes, removed the fixtures, and rebuilt the real site.
+Run `npm test`, `npm run check`, and `npm run build`. There are 79 focused Node tests across subscriber, initial CMS, polish and media test files. A local Worker bundle can be checked with `npx wrangler deploy --dry-run` (never run an actual deploy during testing). Tests cover existing document round trips, slug/path safety, validation, safe Markdown, create/update/delete through a test-only provider, duplicate and stale SHA conflicts, CSRF, request limits, missing configuration, upstream status mapping, real RSA-signed JWT claim enforcement and GitHub App signing/token scope using intercepted transport. Existing subscriber tests still cover registration, storage, pagination, exports and unauthorised requests. Draft-filter assertions cover both public indexes and individual routes; the static production build validates current content against Astro's authoritative schemas. An additional local build check temporarily created CMS-generated published/draft fixtures in both collections, verified schema acceptance and published routes/listings, verified drafts were absent from both routes and indexes, removed the fixtures, and rebuilt the real site.
 
 Chromium checks against the production build used browser-only intercepted API responses to verify edit, draft, publish, slug generation, preview, unsaved navigation confirmation, focus/Tab behavior, and no page overflow at 1280px and 390px. The browser check also verified Fundraising creation/deletion and the existing Subscribers empty state and export link. No production mock API exists. The polish browser pass additionally covered Dashboard statistics, listing warnings, recovery after page reload without network writes, sign-out cancellation, formatting focus, conflict copy/reload, duplicate-submission prevention, field validation, storage quota failure, Fundraising saves, and commit-specific pending/failure/live states at 1920px, 1280px and 390px. Public prose was checked on mobile with wide image and code-block fixtures. Build verification with a synthetic CI SHA confirmed the static marker, then a normal build restored the local marker to null. Actual GitHub writes and end-to-end Cloudflare Access login were **not** exercised during this work.
 
 This is intended for a small committee content directory. Listing reads at most four documents concurrently and reuses up to 100 parsed documents only when fresh directory blob SHAs match; explicit reads always fetch the current repository version. Installation tokens are cached per Worker environment with a one-minute expiry margin and content token creation is single-flight. GitHub requests time out after 10 seconds. Only transient network/502/503/504 **reads** retry once. No mutation is retried automatically, including an ambiguous response. Malformed files produce per-list warnings and remain untouched; infrastructure/rate-limit failures stay visible rather than silently returning an empty collection.
 
-Listings have no pagination and remain subject to Worker subrequest and GitHub rate limits. The Contents API directory limit is 1,000 entries; large directories require a paginated/tree-based provider. Dashboard counts exclude invalid files and indicate collection failures. Only flat `.md` filenames are supported. There is no rich-text editor, scheduled publication, recovery across devices, multi-tab merging, programme editor or settings editor. Publication dates do not schedule posts. Deployment tracking observes the current asset revision and an optional configured GitHub check, not the entire Cloudflare rollout; older saved commits are verified through ancestry when a newer live build contains them, while missing comparison data stays unverified. No permissions, secrets or Cloudflare console settings were changed by this implementation.
+Listings have no pagination and remain subject to Worker subrequest and GitHub rate limits. The Contents API directory limit is 1,000 entries; large directories require a paginated/tree-based provider. Dashboard counts exclude invalid files and indicate collection failures. Only flat `.md` filenames are supported. There is no rich-text editor, scheduled publication, recovery across devices, multi-tab merging, programme editor. Publication dates do not schedule posts. Deployment tracking observes the current asset revision and an optional configured GitHub check, not the entire Cloudflare rollout; older saved commits are verified through ancestry when a newer live build contains them, while missing comparison data stays unverified. No permissions, secrets or Cloudflare console settings were changed by this implementation.
 
 
 ## Media Library
@@ -196,7 +196,96 @@ npm run build
 npm run test:media:browser
 ```
 
-The script opens an ephemeral loopback port, runs the real image optimiser/API/decoder against a test-only repository provider, and shuts down afterward. It never loads GitHub credentials, commits or deploys to a real repository. The test provider is confined to the test file; production API configuration has no mock mode. Normal `npm test` runs all 62 Node tests without requiring a browser. Browser screenshots are written under `/tmp/` for review.
+The script opens an ephemeral loopback port, runs the real image optimiser/API/decoder against a test-only repository provider, and shuts down afterward. It never loads GitHub credentials, commits or deploys to a real repository. The test provider is confined to the test file; production API configuration has no mock mode. Normal `npm test` runs all 79 Node tests without requiring a browser. Browser screenshots are written under `/tmp/` for review.
 
 
 Deployment ancestry regressions in `tests/deployment.test.mjs` cover identical/ahead/behind/diverged results, comparison direction, exact-match short-circuiting, bounded/shared caching, uncached API failures, malformed/missing data, optional check failures and current-asset API integration. The existing GitHub App Contents permission covers comparison reads; no new permissions, secrets or deployment configuration are required.
+
+
+## Site Settings
+
+**Site Settings** edits one structured document: **`src/data/site.json`**. The approved fields are shared by the React form, Worker Zod validation and Astro build through `src/lib/settings.js`. There is no database, R2 object or runtime settings fetch for public pages. `src/data/site.ts` validates the checked-out JSON once during a build and exports it to the public templates. This is the sole editable source for these values.
+
+### What the committee can edit
+
+| Section | Approved public information |
+| --- | --- |
+| General information | Homepage/default browser title and description, organisation display name, introductory paragraph and regional location |
+| Homepage content | Main heading (up to six lines, with the final line using existing emphasis), convention/about button labels, About heading/paragraph, getting-involved heading/message/link label and newsletter heading/introduction |
+| Convention information | Name, short announcement, provisional date announcement, optional start/end dates and times, venue name/address, description, registration URL and public information message |
+| Contact information | Optional public email, phone number and contact-page introduction |
+| Social and external links | Fixed Facebook/Instagram URL slots; registration URL is in the convention section |
+| Footer content | Optional additional committee note; public contact details and social links are reused from their own sections |
+
+Fields contain plain text, not Markdown, HTML, scripts or embeds. HTML delimiters/control characters, unexpected fields, unsafe URL schemes/credentials, invalid emails, invalid date ranges and oversized values are rejected. URL slots allow only http(s); clearing a URL hides that link or restores the registration-update destination. Optional missing fields/groups normalize to empty strings; required branding/homepage fields must remain valid. Confirmed dates accept ISO calendar dates and 24-hour times interpreted as Canberra local time. A time requires its corresponding date, and the end cannot precede the start. Clearing confirmed dates uses the provisional announcement, or “Dates to be confirmed” when that too is blank. Venue details can stay unconfirmed without inventing a venue or placeholder date.
+
+### Where changes appear
+
+- The homepage retains its existing structure, classes, typography, cards, buttons and signup form. Text is read from the settings document; committees cannot add sections or change destinations except through approved link slots.
+- The shared header uses the organisation display name/location and registration destination. About links work from other pages, and the Fundraising navigation spelling is corrected.
+- `BaseLayout` uses the configured title/description when a page does not supply its own. Page-specific titles/descriptions remain in source; the form help makes that scope explicit.
+- The previously empty convention and contact placeholders now render the shared settings using existing layout/styles. The homepage and convention page reuse the same dates, venue and registration information. The contact page and footer reuse public contact/social details.
+- The subscription page uses the same newsletter heading/introduction. Consent wording, privacy note, subscriber API and R2 behavior are unchanged.
+- The footer keeps the existing organisation expansion, AA Tradition 6 statement and copyright. The homepage Tradition 3 statement is also fixed in source. Logos, navigation structure, CSS/layout, templates, infrastructure, analytics, credentials and legal/Tradition statements are not editable settings.
+- Convention name and overall dates come exclusively from `src/data/site.json`, including the interactive programme heading. Session records remain in `src/data/programme.json`; day navigation is derived from those session dates, with no separate editable day-date list. The empty About/get-involved page placeholders remain outside this feature; the existing homepage sections continue to serve that content, and getting-involved links now lead to Contact.
+
+### Review, recovery and publication
+
+1. Open **Site Settings** to load the configured GitHub branch. Expand only the relevant grouped sections and edit public information.
+2. **Review changes** validates the full document, expands/focuses invalid fields, and shows readable before/after values. Editing again invalidates the previous review.
+3. **Save and publish settings** asks for confirmation and creates one `cms: publish site settings` commit using the loaded file SHA. There is no separate settings draft status: unfinished settings are kept locally until publication is explicitly chosen.
+4. A successful save reports the returned Git commit and uses the existing ancestry-aware deployment indicator. The site changes only after the existing deployment pipeline successfully builds/serves the new settings; a successful commit alone does not establish that it is live. Recent Dashboard activity now includes settings commits, merged/deduplicated with collection content commits.
+
+A synchronous lock prevents duplicate saves. Navigation/reload/sign-out warnings protect unsaved work, including recovery awaiting review. Settings recovery uses `actypaa:recovery:v1:settings` in device storage plus a tab-specific session copy, retaining the original baseline and SHA. Copies do not expire automatically. Other clean tabs cannot erase a pending backup; another tab's edits produce a warning. Device storage retains one pending copy, while each open tab keeps its own session copy. Storage failures retain in-memory edits and provide a copy-before-leaving warning. Copies remain device/origin-specific and may remain after sign-out; clear them on shared devices.
+
+When repository settings have changed since the recovery was recorded, the editor immediately warns you. Choose **Review recovered changes**, then select the fields to recover. Untouched fields retain the newest repository values; local-only changes are selected by default. For a field changed both locally and remotely, explicitly choose **Keep my recovered change** or **Keep latest website value**. Values are shown under the familiar section/field labels and preserve line breaks. **Apply selected recovery** adopts the latest repository baseline and SHA; it does not publish. If interrupted publication already saved your values, matching values are recognised without a conflict. Reloading during review retains the original recovery; choices can be made again against the newly loaded version.
+
+On SHA conflict or an uncertain network result, edits remain visible and saving pauses. **Review against latest settings** fetches the newest version and opens the same comparison without discarding local changes. **Copy local settings** supplies an optional backup with selectable text fallback. **Discard local settings** requires confirmation. No force overwrite or automatic write retry is offered. Missing/malformed repository data must be repaired by a maintainer; no guessed SHA is used.
+
+### Convention and programme dates
+
+Overall dates, times and the unconfirmed date announcement have one source: **Site Settings → Convention information**. Homepage, convention page and programme use the same date formatter and document. Calendar dates and wall times use `Australia/Sydney`, independent of the reader's timezone. Nonexistent spring-forward times are rejected; ambiguous autumn times use the earlier occurrence.
+
+The checked-in six programme sessions are explicitly marked `demonstration: true`. They remain unchanged and the public programme labels them and their day navigation as illustrative, never confirmed convention details. Date changes that differ from demonstration sessions list affected titles/dates and require an explicit acknowledgement during review. This acknowledgement is not stored as a setting. A source maintainer must replace the fixtures and set `demonstration: false` before publishing a confirmed schedule.
+
+For an official programme, each session must fall inside the inclusive configured start/end dates (a missing end means a single day). If an opening time is set, first-day sessions cannot start before it; if a closing time is set, last-day sessions cannot finish after it. Starting exactly at opening or ending exactly at closing is allowed. Intermediate days are unrestricted by those clock times. Blank times impose no clock-time restriction. Date/time conflicts identify the affected sessions beside the relevant settings fields and during review, using readable dates and Canberra local times.
+
+Sessions must end strictly after they start on the same day. Zero-duration and overnight sessions are rejected; the current data model has no session end-date field. Invalid dates, malformed times and nonexistent spring-forward times are rejected even for demonstration data. All duration and boundary comparisons use actual Sydney instants. Ambiguous autumn times consistently mean the earlier occurrence for both sessions and convention boundaries; selecting the second occurrence is not currently supported. No session is automatically moved or shortened. With unconfirmed dates, the official schedule is hidden rather than displaying placeholder dates. Official sessions outside date/time boundaries block publication and public builds; keep the original dates or ask a maintainer to reschedule/withdraw the affected sessions in source, then reload and review. The CMS never automatically moves sessions and does not provide a programme editor. Session IDs, navigation, category/search filters and bookmarks are preserved.
+
+Date publication validates the programme and settings at a single Git commit, checks the reviewed programme SHA (including when only a convention time changes) and advances the branch without force. A concurrent repository edit produces a conflict instead of publishing an unchecked combination. Failed ref updates can leave unreachable Git objects, but never change unrelated repository paths. Other settings continue using optimistic Contents API writes. A programme-loading failure leaves text editing available but blocks date changes. Existing App Contents read/write permissions cover Git Data API operations; no new service or secret is required.
+
+### API, security and configuration
+
+| Method | Route | Request / response |
+| --- | --- | --- |
+| GET | `/api/admin/settings` | `{ settings, sha, programme?, programmeError? }` |
+| PUT | `/api/admin/settings` | `{ settings, sha, programmeSha?, acknowledgeDemonstration? }`, returns `{ settings, sha, commitSha }` |
+
+Only the exact `src/data/site.json` path can be read/written; no client path, repository, branch or template fields are accepted. GET/PUT share existing verified Cloudflare Access JWT checks and administrator allowlisting. `LOCAL_ADMIN` never bypasses settings authorization. PUT requires an exact same-origin Origin header, JSON, strict Zod validation and a bounded 24,000-byte request. Stored settings are also capped at 24,000 UTF-8 bytes. Responses are `no-store`/`nosniff`; field-level validation, conflicts, rate limits with retry hints and sanitized backend errors use the established CMS response conventions. Repository corruption is not silently replaced with competing defaults.
+
+The provider composes the existing `GitHubContentProvider`, retaining the working native-fetch wrapper, App authentication, configured repository/branch, read retries, mutation behavior and permissions. The public defaults are the initial values in the JSON, taken from the existing homepage rather than a second hidden defaults file. No runtime public API dependency or additional package is introduced.
+
+No new environment variables, secrets, bindings, App permissions or Access application are required. Existing `/admin/*` and `/api/admin/*` protection must include `/api/admin/settings`. If the Cloudflare build uses custom watch filters, include **`src/data/site.json`** as well as existing content/media paths. Build/deploy commands, Cloudflare console settings and programme storage are unchanged. The full feature, including the new JSON, must be reviewed and deployed together before live editors can use it.
+
+Added: `src/data/site.json`, build-time `src/data/site.ts`, `src/lib/settings.js`, `worker/settings/{provider,api}.js`, `SettingsAdmin.tsx`, shared `SocialLinks.astro`, and settings test files. Modified: admin navigation/shared request helper, Worker dispatch/recent activity, BaseLayout/header/footer/homepage/subscription page, previously empty convention/contact pages and small scoped readability/form styles. Dependencies added: **none**.
+
+### Validation
+
+`tests/settings.test.mjs` covers the real checked-in defaults, optional/missing values, plain-text/URL/email/phone/date validation, unexpected fields, exact-path GitHub reads/writes, malformed/missing settings, request limits, SHA conflicts, rate-limit errors, verified-auth routing, local recovery, change review, settings activity and deployment ancestry integration. Existing content, subscriber, media and deployment tests remain in the default `npm test` suite (including settings reconciliation and programme date regressions).
+
+Additional maintained integration scripts:
+
+```sh
+npm run test:settings:build
+# With the optional Playwright setup described above:
+npm run build
+npm run test:settings:browser
+```
+
+The build script temporarily varies the settings and programme JSON, checks shared public rendering, optional fallbacks, protected statements and rejection of invalid settings, then restores both original documents and rebuilds the normal site in `finally`. Do not run it concurrently with manual JSON edits. The browser suite uses the real schema/API/provider with a test-only in-memory GitHub transport on an ephemeral loopback server. It covers editing, field errors, review focus, no auto-commits, local recovery after reload, sign-out cancellation, duplicate-save protection, conflict copy/reload, ancestry deployment status, storage failure, keyboard focus and 1280px/390px layouts. The browser tool is optional and is not added to production dependencies. No live GitHub writes, pushes or deployments were performed during implementation.
+
+Limitations: no per-page metadata editor, arbitrary sections, general-purpose link list, HTML/rich-text input, draft settings branch, cross-device recovery or multi-tab merging. A manually changed schema/version may require a source migration. Programme session maintenance remains a source-code task; overall dates are controlled only through Site Settings and official session bounds are checked at publication/build time. Multiple tabs retain tab-specific recovery, but cross-device recovery is not provided. Explicit page-specific metadata and AA/legal/Tradition copy remain the responsibility of source maintainers.
+
+`tests/reconciliation.test.mjs` covers three-way merges, explicit conflicts, nested/multiline values, interrupted saves, latest-SHA recovery, Sydney daylight-saving transitions, programme bounds, demonstration acknowledgement and atomic branch-conflict handling. The optional settings browser suite also covers public programme navigation, filtering and persistent bookmarks.
+
+`tests/programme-boundaries.test.mjs` covers opening/closing equality and violations, first/last/intermediate days, optional times, invalid/zero-duration/overnight sessions, both Sydney daylight-saving transitions, demonstration acknowledgement and API field feedback. Time-only publication regressions also retain the existing snapshot/SHA and concurrent-branch safeguards.

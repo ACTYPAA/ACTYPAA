@@ -1,19 +1,30 @@
+---
+import { site } from "../data/site";
+---
+
 <header class="site-header">
   <div class="container header-inner">
-    <a class="site-brand" href="/" aria-label="ACTYPAA home">
+    <a
+      class="site-brand"
+      href="/"
+      aria-label={`${site.general.organisationName} home`}
+    >
       <span class="brand-mark">A</span>
 
       <span class="brand-text">
-        <strong>ACTYPAA</strong>
-        <small>Canberra, ACT</small>
+        <strong>{site.general.organisationName}</strong>
+        <small>{site.general.location}</small>
       </span>
     </a>
 
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="#about">About</a>
+      <a href="/#about">About</a>
       <a href="/events">Events</a>
-      <a href="/fundraising">Fundrasining</a>
-      <a class="nav-button" href="#register">
+      <a href="/fundraising">Fundraising</a>
+      <a
+        class="nav-button"
+        href={site.convention.registrationUrl || "/#register"}
+      >
         Register
       </a>
     </nav>

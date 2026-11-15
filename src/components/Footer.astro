@@ -1,8 +1,27 @@
+---
+import { site } from "../data/site";
+import SocialLinks from "./SocialLinks.astro";
+---
+
 <footer class="site-footer">
   <div class="container footer-inner">
     <div>
-      <strong>ACTYPAA</strong>
+      <strong>{site.general.organisationName}</strong>
       <p>ACT Young People in Alcoholics Anonymous</p>
+      {site.footer.note && <p>{site.footer.note}</p>}
+      {site.contact.email && (
+        <p>
+          <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+        </p>
+      )}
+      {site.contact.phone && (
+        <p>
+          <a href={`tel:${site.contact.phone.replace(/[ ()-]/g, "")}`}>
+            {site.contact.phone}
+          </a>
+        </p>
+      )}
+      <SocialLinks />
     </div>
 
     <p>

@@ -1,0 +1,17 @@
+---
+import { site } from "../data/site";
+const links = [
+  ["Facebook", site.social.facebook],
+  ["Instagram", site.social.instagram],
+].filter(([, url]) => url);
+---
+
+{links.length > 0 && (
+  <nav aria-label="Social links" class="social-links">
+    {links.map(([label, url]) => (
+      <a href={url} rel="noopener noreferrer">
+        {label}
+      </a>
+    ))}
+  </nav>
+)}

@@ -2,11 +2,10 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
+import { site } from "../data/site";
 
-const {
-  title = "ACTYPAA",
-  description = "ACT Young People in Alcoholics Anonymous",
-} = Astro.props;
+const { title = site.general.title, description = site.general.description } =
+  Astro.props;
 ---
 
 <!doctype html>

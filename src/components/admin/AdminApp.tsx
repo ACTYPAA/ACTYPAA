@@ -3,6 +3,7 @@ import SubscriberAdmin from "./SubscriberAdmin";
 import ContentAdmin from "./ContentAdmin";
 import Dashboard from "./Dashboard";
 import MediaLibrary from "./MediaLibrary";
+import SettingsAdmin from "./SettingsAdmin";
 import "./admin.css";
 export default function AdminApp() {
   const [section, setSection] = useState("Dashboard");
@@ -31,6 +32,8 @@ export default function AdminApp() {
     );
   else if (section === "Media Library")
     content = <MediaLibrary onDirty={setDirty} />;
+  else if (section === "Site Settings")
+    content = <SettingsAdmin onDirty={setDirty} />;
   else content = <Dashboard navigate={navigate} />;
   return (
     <div className="subscriber-admin">
@@ -79,6 +82,7 @@ export default function AdminApp() {
           "Events",
           "Fundraising",
           "Media Library",
+          "Site Settings",
         ].map((name) => (
           <button
             key={name}
@@ -88,7 +92,7 @@ export default function AdminApp() {
             {name}
           </button>
         ))}
-        {["Convention Programme", "Site Settings"].map((name) => (
+        {["Convention Programme"].map((name) => (
           <span key={name}>
             {name} <small>Coming later</small>
           </span>
