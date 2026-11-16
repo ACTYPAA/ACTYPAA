@@ -17,11 +17,14 @@ bucket_name = "actypaa-subscribers"
 [vars]
 ACCESS_TEAM_DOMAIN = ""
 ACCESS_AUD = ""
+CMS_PLUGIN_ACCESS_AUD = ""
 GITHUB_APP_ID = ""
 GITHUB_INSTALLATION_ID = ""
 GITHUB_OWNER = ""
 GITHUB_REPO = "ACTYPAA"
 GITHUB_BRANCH = "master"
+CMS_PLUGIN_ROLE = "read"
+CMS_PLUGIN_RESOURCE = ""
 
 [previews.vars]
 ACCESS_TEAM_DOMAIN = ""

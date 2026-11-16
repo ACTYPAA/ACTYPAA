@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { contentApi } from "./cms/api.js";
 import { mediaApi } from "./media/api.js";
 import { settingsApi } from "./settings/api.js";
+import { pluginApi } from "./cms/plugin.js";
 
 const keySets = new Map();
 const headers = {
@@ -41,13 +42,17 @@ export async function verifyAdminToken(token, keys, env, cms = false) {
     requiredClaims: ["exp", "iat", "sub"],
   });
   if (!cms) return true;
+  return isCommitteeEmail(payload.email, env);
+}
+
+export function isCommitteeEmail(email, env) {
   const allowed = (env.CMS_ADMIN_EMAILS || "")
     .split(",")
     .map((v) => v.trim().toLowerCase())
     .filter(Boolean);
   return (
-    typeof payload.email === "string" &&
-    allowed.includes(payload.email.toLowerCase())
+    typeof email === "string" &&
+    allowed.includes(email.toLowerCase())
   );
 }
 
@@ -170,7 +175,23 @@ async function listAll(bucket) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (
+      request.method === "GET" &&
+      url.pathname === "/.well-known/oauth-protected-resource/mcp" &&
+      env.CMS_PLUGIN_RESOURCE === `${url.origin}/mcp` &&
+      env.ACCESS_TEAM_DOMAIN
+    ) {
+      return Response.json(
+        {
+          resource: env.CMS_PLUGIN_RESOURCE,
+          authorization_servers: [`https://${env.ACCESS_TEAM_DOMAIN}`],
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (url.pathname === "/mcp")
+      return pluginApi(request, env, authorised, isCommitteeEmail);
     const admin =
       path === "/admin" ||
       path.startsWith("/admin/") ||
