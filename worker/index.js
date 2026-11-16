@@ -175,6 +175,20 @@ async function listAll(bucket) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (
+      request.method === "GET" &&
+      url.pathname === "/.well-known/oauth-protected-resource/mcp" &&
+      env.CMS_PLUGIN_RESOURCE === `${url.origin}/mcp` &&
+      env.ACCESS_TEAM_DOMAIN
+    ) {
+      return Response.json(
+        {
+          resource: env.CMS_PLUGIN_RESOURCE,
+          authorization_servers: [`https://${env.ACCESS_TEAM_DOMAIN}`],
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (url.pathname === "/mcp")
       return pluginApi(request, env, authorised, isCommitteeEmail);
