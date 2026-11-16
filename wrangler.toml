@@ -17,12 +17,16 @@ bucket_name = "actypaa-subscribers"
 [vars]
 ACCESS_TEAM_DOMAIN = "hamishw905.cloudflareaccess.com"
 ACCESS_AUD = "1032d32ea499360ee16ab384249270f41262b767c594e507fa9f789dbc6c28fc"
+CMS_PLUGIN_ACCESS_AUD = "bdeb14244e56cafa8237668f0c914d426e9d9c8c2f037e3b8563f8c6e9fa8748"
 GITHUB_APP_ID = "5693211"
 GITHUB_INSTALLATION_ID = "180439690"
 GITHUB_OWNER = "HamishW5-46"
 GITHUB_REPO = "ACTYPAA"
 GITHUB_BRANCH = "master"
 CMS_ADMIN_EMAILS = "hamishw905@outlook.com"
+CMS_PLUGIN_EMAIL = "hamishw905@outlook.com"
+CMS_PLUGIN_ROLE = "read"
+CMS_PLUGIN_RESOURCE = "https://actypaa.hwright.net/mcp"
 
 [previews.vars]
 ACCESS_TEAM_DOMAIN = "hamishw905.cloudflareaccess.com"
