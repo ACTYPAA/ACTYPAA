@@ -25,7 +25,7 @@ GITHUB_REPO = "ACTYPAA"
 GITHUB_BRANCH = "master"
 CMS_ADMIN_EMAILS = "hamishw905@outlook.com"
 CMS_PLUGIN_EMAIL = "hamishw905@outlook.com"
-CMS_PLUGIN_ROLE = "read"
+CMS_PLUGIN_ROLE = "publish"
 CMS_PLUGIN_RESOURCE = "https://actypaa.hwright.net/mcp"
 
 [previews.vars]
