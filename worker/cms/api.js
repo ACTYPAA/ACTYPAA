@@ -7,6 +7,19 @@ import {
 import { contentProvider, ContentError } from "./github.js";
 import { uploadedNames } from "../media/references.js";
 import { GitHubMediaProvider } from "../media/provider.js";
+export async function saveContent(provider, origin, collection, id, document, sha) {
+  const value = documentSchema(collection).parse(document);
+  const localImages = uploadedNames(value, origin);
+  if (localImages.length) {
+    const { items } = await new GitHubMediaProvider(provider).list();
+    if (localImages.some((name) => !items.some((item) => item.name === name)))
+      throw new ContentError(
+        400,
+        "A selected library image no longer exists. Choose or upload a replacement before saving.",
+      );
+  }
+  return provider.save(collection, id, value, sha);
+}
 const json = (value, status = 200) =>
   Response.json(value, {
     status,
@@ -135,16 +148,9 @@ export async function contentApi(
       request.method === "POST" ? { id: slugSchema } : { sha },
     );
     const value = schema.parse(input);
-    const localImages = uploadedNames(value, url.origin);
-    if (localImages.length) {
-      const { items } = await new GitHubMediaProvider(provider).list();
-      if (localImages.some((name) => !items.some((item) => item.name === name)))
-        throw new ContentError(
-          400,
-          "A selected library image no longer exists. Choose or upload a replacement before saving.",
-        );
-    }
-    const item = await provider.save(
+    const item = await saveContent(
+      provider,
+      url.origin,
       collection,
       id || value.id,
       { metadata: value.metadata, body: value.body },

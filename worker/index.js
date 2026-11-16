@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { contentApi } from "./cms/api.js";
 import { mediaApi } from "./media/api.js";
 import { settingsApi } from "./settings/api.js";
+import { pluginApi } from "./cms/plugin.js";
 
 const keySets = new Map();
 const headers = {
@@ -41,13 +42,17 @@ export async function verifyAdminToken(token, keys, env, cms = false) {
     requiredClaims: ["exp", "iat", "sub"],
   });
   if (!cms) return true;
+  return isCommitteeEmail(payload.email, env);
+}
+
+export function isCommitteeEmail(email, env) {
   const allowed = (env.CMS_ADMIN_EMAILS || "")
     .split(",")
     .map((v) => v.trim().toLowerCase())
     .filter(Boolean);
   return (
-    typeof payload.email === "string" &&
-    allowed.includes(payload.email.toLowerCase())
+    typeof email === "string" &&
+    allowed.includes(email.toLowerCase())
   );
 }
 
@@ -171,6 +176,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (url.pathname === "/mcp")
+      return pluginApi(request, env, authorised, isCommitteeEmail);
     const admin =
       path === "/admin" ||
       path.startsWith("/admin/") ||
