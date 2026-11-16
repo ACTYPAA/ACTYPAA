@@ -4,7 +4,7 @@ description: Test fundraising post created through the ACTYPAA CMS MCP
   integration to verify the drafting and publishing workflow. This is not a real
   fundraising appeal.
 published: 2026-11-17
-draft: true
+draft: false
 target: 100
 ---
 
