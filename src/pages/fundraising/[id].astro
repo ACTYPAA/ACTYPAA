@@ -4,14 +4,14 @@ import { getCollection, render } from "astro:content";
 import "../../styles/content.css";
 
 export async function getStaticPaths() {
-    const posts = await getCollection("fundraising");
+  const posts = await getCollection("fundraising");
 
-    return posts
-        .filter((post) => !post.data.draft)
-        .map((post) => ({
-            params: { id: post.id },
-            props: { post },
-        }));
+  return posts
+    .filter((post) => !post.data.draft)
+    .map((post) => ({
+      params: { id: post.id },
+      props: { post },
+    }));
 }
 
 const { post } = Astro.props;
@@ -19,55 +19,55 @@ const { Content } = await render(post);
 ---
 
 <BaseLayout
-    title={`${post.data.title} | ACTYPAA`}
-    description={post.data.description}
+  title={`${post.data.title} | ACTYPAA`}
+  description={post.data.description}
 >
-    <article class="section content-article">
-        <div class="container narrow">
-            <a href="/fundraising/" class="content-back">
-                ← All fundraising
-            </a>
+  <article class="section content-article">
+    <div class="container narrow">
+      <a href="/fundraising/" class="content-back">
+        ← All fundraising
+      </a>
 
-            <header class="content-article-header">
-                <p class="eyebrow">ACTYPAA Fundraising</p>
-                <h1>{post.data.title}</h1>
-                <p class="content-lead">{post.data.description}</p>
-            </header>
+      <header class="content-article-header">
+        <p class="eyebrow">ACTYPAA Fundraising</p>
+        <h1>{post.data.title}</h1>
+        <p class="content-lead">{post.data.description}</p>
+      </header>
 
-            {post.data.image && (
-                <img
-                    class="content-featured-image"
-                    src={post.data.image}
-                    alt={post.data.imageAlt || ""}
-                />
-            )}
+      {post.data.image && (
+        <img
+          class="content-featured-image"
+          src={post.data.image}
+          alt={post.data.imageAlt || ""}
+        />
+      )}
 
-            <div class="content-prose">
-                <Content />
-            </div>
+      <div class="content-prose">
+        <Content />
+      </div>
 
-            {post.data.target && (
-                <p class="content-target">
-                    Fundraising target:
-                    <strong>
-                        {post.data.target.toLocaleString("en-AU", {
-                            style: "currency",
-                            currency: "AUD",
-                            maximumFractionDigits: 0,
-                        })}
-                    </strong>
-                </p>
-            )}
+      {post.data.target && (
+        <p class="content-target">
+          Fundraising target:
+          <strong>
+            {post.data.target.toLocaleString("en-AU", {
+              style: "currency",
+              currency: "AUD",
+              maximumFractionDigits: 0,
+            })}
+          </strong>
+        </p>
+      )}
 
-            {post.data.contributionUrl && (
-                <a
-                    class="button button-primary"
-                    href={post.data.contributionUrl}
-                    rel="noopener noreferrer"
-                >
-                    Find out how to contribute
-                </a>
-            )}
-        </div>
-    </article>
+      {post.data.contributionUrl && (
+        <a
+          class="button button-primary"
+          href={post.data.contributionUrl}
+          rel="noopener noreferrer"
+        >
+          Find out how to contribute
+        </a>
+      )}
+    </div>
+  </article>
 </BaseLayout>

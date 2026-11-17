@@ -29,17 +29,17 @@ The Media Library supports uploading, previewing, describing and selecting artwo
 
 ## Technology
 
-| Area | Technology |
-| --- | --- |
-| Public website | [Astro](https://astro.build/) |
-| Interactive interfaces | React and TypeScript |
-| Content | Markdown, Astro content collections and JSON |
-| Hosting and APIs | Cloudflare Workers and static assets |
-| Subscriber storage | Cloudflare R2 (JSON objects) |
-| Editorial source of truth | GitHub repository |
-| CMS publishing | Cloudflare Worker + GitHub App + GitHub Contents API |
-| Access control | Cloudflare Access with additional server-side CMS checks |
-| Validation | Zod |
+| Area                      | Technology                                               |
+| ------------------------- | -------------------------------------------------------- |
+| Public website            | [Astro](https://astro.build/)                            |
+| Interactive interfaces    | React and TypeScript                                     |
+| Content                   | Markdown, Astro content collections and JSON             |
+| Hosting and APIs          | Cloudflare Workers and static assets                     |
+| Subscriber storage        | Cloudflare R2 (JSON objects)                             |
+| Editorial source of truth | GitHub repository                                        |
+| CMS publishing            | Cloudflare Worker + GitHub App + GitHub Contents API     |
+| Access control            | Cloudflare Access with additional server-side CMS checks |
+| Validation                | Zod                                                      |
 
 The public website does not require WordPress, PHP or a relational database. Content edits are committed to GitHub and become public after the existing Cloudflare deployment pipeline successfully builds the updated site.
 
@@ -133,17 +133,17 @@ The deployed system combines Cloudflare Workers, an R2 bucket binding, Cloudflar
 
 The CMS requires the following Worker configuration:
 
-| Setting | Purpose |
-| --- | --- |
-| `GITHUB_APP_ID` | GitHub App identifier |
-| `GITHUB_INSTALLATION_ID` | Installation identifier |
-| `GITHUB_PRIVATE_KEY` | Private key in PKCS#8 PEM format; store as an encrypted secret |
-| `GITHUB_OWNER` | Repository owner |
-| `GITHUB_REPO` | Repository name |
-| `GITHUB_BRANCH` | Branch used by the public deployment |
-| `CMS_ADMIN_EMAILS` | Comma-separated allowlist of CMS administrator emails |
-| `ACCESS_TEAM_DOMAIN` | Existing Cloudflare Access team hostname |
-| `ACCESS_AUD` | Existing Cloudflare Access application audience |
+| Setting                  | Purpose                                                        |
+| ------------------------ | -------------------------------------------------------------- |
+| `GITHUB_APP_ID`          | GitHub App identifier                                          |
+| `GITHUB_INSTALLATION_ID` | Installation identifier                                        |
+| `GITHUB_PRIVATE_KEY`     | Private key in PKCS#8 PEM format; store as an encrypted secret |
+| `GITHUB_OWNER`           | Repository owner                                               |
+| `GITHUB_REPO`            | Repository name                                                |
+| `GITHUB_BRANCH`          | Branch used by the public deployment                           |
+| `CMS_ADMIN_EMAILS`       | Comma-separated allowlist of CMS administrator emails          |
+| `ACCESS_TEAM_DOMAIN`     | Existing Cloudflare Access team hostname                       |
+| `ACCESS_AUD`             | Existing Cloudflare Access application audience                |
 
 The GitHub App must be installed only on the intended ACTYPAA repository, with **Repository contents: Read and write** and the automatically provided Metadata permission. CMS requests require valid Cloudflare Access identity claims and an allowed administrator email. `LOCAL_ADMIN=true` is **not** an authentication bypass for CMS APIs.
 

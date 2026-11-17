@@ -4,75 +4,73 @@ import { getCollection, render } from "astro:content";
 import "../../styles/content.css";
 
 export async function getStaticPaths() {
-    const events = await getCollection("events");
+  const events = await getCollection("events");
 
-    return events
-        .filter((event) => !event.data.draft)
-        .map((event) => ({
-            params: { id: event.id },
-            props: { event },
-        }));
+  return events
+    .filter((event) => !event.data.draft)
+    .map((event) => ({
+      params: { id: event.id },
+      props: { event },
+    }));
 }
 
 const { event } = Astro.props;
 const { Content } = await render(event);
 
 const dateLabel = new Intl.DateTimeFormat("en-AU", {
-    dateStyle: "full",
-    timeZone: "Australia/Sydney",
+  dateStyle: "full",
+  timeZone: "Australia/Sydney",
 }).format(event.data.date);
 ---
 
 <BaseLayout
-    title={`${event.data.title} | ACTYPAA`}
-    description={event.data.description}
+  title={`${event.data.title} | ACTYPAA`}
+  description={event.data.description}
 >
-    <article class="section content-article">
-        <div class="container narrow">
-            <a href="/events/" class="content-back">
-                ← All events
-            </a>
+  <article class="section content-article">
+    <div class="container narrow">
+      <a href="/events/" class="content-back">
+        ← All events
+      </a>
 
-            <header class="content-article-header">
-                <p class="eyebrow">ACTYPAA Event</p>
-                <h1>{event.data.title}</h1>
-                <p class="content-lead">{event.data.description}</p>
+      <header class="content-article-header">
+        <p class="eyebrow">ACTYPAA Event</p>
+        <h1>{event.data.title}</h1>
+        <p class="content-lead">{event.data.description}</p>
 
-                <p>
-                    <strong>Date:</strong>
-                    <time datetime={event.data.date.toISOString()}>
-                        {dateLabel}
-                    </time>
-                </p>
+        <p>
+          <strong>Date:</strong>
+          <time datetime={event.data.date.toISOString()}>{dateLabel}</time>
+        </p>
 
-                {event.data.location && (
-                    <p>
-                        <strong>Location:</strong> {event.data.location}
-                    </p>
-                )}
-            </header>
+        {event.data.location && (
+          <p>
+            <strong>Location:</strong> {event.data.location}
+          </p>
+        )}
+      </header>
 
-            {event.data.image && (
-                <img
-                    class="content-featured-image"
-                    src={event.data.image}
-                    alt={event.data.imageAlt || ""}
-                />
-            )}
+      {event.data.image && (
+        <img
+          class="content-featured-image"
+          src={event.data.image}
+          alt={event.data.imageAlt || ""}
+        />
+      )}
 
-            <div class="content-prose">
-                <Content />
-            </div>
+      <div class="content-prose">
+        <Content />
+      </div>
 
-            {event.data.registrationUrl && (
-                <a
-                    class="button button-primary"
-                    href={event.data.registrationUrl}
-                    rel="noopener noreferrer"
-                >
-                    Event information / registration
-                </a>
-            )}
-        </div>
-    </article>
+      {event.data.registrationUrl && (
+        <a
+          class="button button-primary"
+          href={event.data.registrationUrl}
+          rel="noopener noreferrer"
+        >
+          Event information / registration
+        </a>
+      )}
+    </div>
+  </article>
 </BaseLayout>

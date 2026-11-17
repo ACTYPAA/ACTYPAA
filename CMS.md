@@ -8,19 +8,19 @@ The React application at `/admin/` contains Dashboard, Subscribers, Events, Fund
 2. Generate the App private key. The Worker expects PEM **PKCS#8**, with `BEGIN PRIVATE KEY`. If GitHub supplies PKCS#1 (`BEGIN RSA PRIVATE KEY`), convert it locally with `openssl pkcs8 -topk8 -nocrypt -in app-private-key.pem -out app-private-key.pkcs8.pem`. Store key files outside the repository and never commit them.
 3. Set the following Worker configuration. Use Cloudflare encrypted secrets (for example `npx wrangler secret put GITHUB_PRIVATE_KEY`) for the private key. The other entries may be Worker variables or encrypted secrets. Enter secrets interactively, never as command-line values.
 
-| Variable | Value |
-| --- | --- |
-| `GITHUB_APP_ID` | Numeric App ID as a string |
-| `GITHUB_INSTALLATION_ID` | Installation ID as a string |
-| `GITHUB_PRIVATE_KEY` | PKCS#8 PEM, real newlines or literal `\n` escapes |
-| `GITHUB_OWNER` | Repository owner |
-| `GITHUB_REPO` | Repository name, without `.git` |
-| `GITHUB_BRANCH` | Explicit branch tracked by the existing production build |
-| `CMS_ADMIN_EMAILS` | Comma-separated, exact committee email identities, case insensitive |
-| `ACCESS_TEAM_DOMAIN` | Existing bare Access team hostname |
-| `ACCESS_AUD` | Existing Access application's audience |
-| `GITHUB_DEPLOYMENT_CHECK` | Optional exact production GitHub check-run name; requires App Checks: Read |
-| `SITE_COMMIT_SHA` | Optional build-only fallback for other CI providers; do not set a fixed runtime value |
+| Variable                  | Value                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `GITHUB_APP_ID`           | Numeric App ID as a string                                                            |
+| `GITHUB_INSTALLATION_ID`  | Installation ID as a string                                                           |
+| `GITHUB_PRIVATE_KEY`      | PKCS#8 PEM, real newlines or literal `\n` escapes                                     |
+| `GITHUB_OWNER`            | Repository owner                                                                      |
+| `GITHUB_REPO`             | Repository name, without `.git`                                                       |
+| `GITHUB_BRANCH`           | Explicit branch tracked by the existing production build                              |
+| `CMS_ADMIN_EMAILS`        | Comma-separated, exact committee email identities, case insensitive                   |
+| `ACCESS_TEAM_DOMAIN`      | Existing bare Access team hostname                                                    |
+| `ACCESS_AUD`              | Existing Access application's audience                                                |
+| `GITHUB_DEPLOYMENT_CHECK` | Optional exact production GitHub check-run name; requires App Checks: Read            |
+| `SITE_COMMIT_SHA`         | Optional build-only fallback for other CI providers; do not set a fixed runtime value |
 
 4. Keep the existing Access application covering `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*` on each enabled hostname. Use its existing audience and restrict the Access policy to committee identities. No new Access application or audience is required. The CMS additionally verifies signed JWTs, issuer, audience, required expiry/issued-at/subject claims and `CMS_ADMIN_EMAILS` on every content API request. Missing configuration fails closed. `LOCAL_ADMIN` **never bypasses CMS authentication**, even on localhost; it retains its existing subscriber-only development behavior.
 5. Confirm the branch's protection rules permit installation commits, and the existing Cloudflare Git integration watches `GITHUB_BRANCH`. This repository contains no GitHub Actions deployment workflow; the external Cloudflare build configuration could not be verified from source. No automatic deployment wiring was changed.
@@ -43,13 +43,13 @@ Worker verifies the signed `Cf-Access-Jwt-Assertion` for the dedicated MCP
 audience and checks the signed email against the approved operator and the
 existing committee allowlist.
 
-| Worker variable | Staging configuration |
-| --- | --- |
-| `ACCESS_TEAM_DOMAIN` | Existing Access team hostname used to verify assertions |
-| `CMS_PLUGIN_RESOURCE` | Exact staging HTTPS URL ending in `/mcp` |
-| `CMS_PLUGIN_ACCESS_AUD` | Audience of the dedicated MCP Access application |
-| `CMS_PLUGIN_EMAIL` | Approved operator's email, also in `CMS_ADMIN_EMAILS` |
-| `CMS_PLUGIN_ROLE` | `read` (default), `draft`, or `publish` |
+| Worker variable         | Staging configuration                                   |
+| ----------------------- | ------------------------------------------------------- |
+| `ACCESS_TEAM_DOMAIN`    | Existing Access team hostname used to verify assertions |
+| `CMS_PLUGIN_RESOURCE`   | Exact staging HTTPS URL ending in `/mcp`                |
+| `CMS_PLUGIN_ACCESS_AUD` | Audience of the dedicated MCP Access application        |
+| `CMS_PLUGIN_EMAIL`      | Approved operator's email, also in `CMS_ADMIN_EMAILS`   |
+| `CMS_PLUGIN_ROLE`       | `read` (default), `draft`, or `publish`                 |
 
 The Worker assigns permissions separately from Managed OAuth. The read role
 can list and get content. The draft role adds draft creation and editing. The
@@ -74,15 +74,15 @@ sign-in on staging. Production setup is a separate rollout decision.
 
 For each `collection` (`events` or `fundraising`):
 
-| Method | Route | JSON body / result |
-| --- | --- | --- |
-| GET | `/api/admin/content/:collection` | `{ items: [...] }` |
-| GET | `/api/admin/content/:collection/:id` | `{ item: ... }` |
-| POST | `/api/admin/content/:collection` | `{ id, metadata, body }`, returns `{ item }` with 201 |
-| PUT | `/api/admin/content/:collection/:id` | `{ sha, metadata, body }`, returns `{ item }` |
-| DELETE | `/api/admin/content/:collection/:id` | `{ sha }`, returns `{ ok: true, commitSha }` |
-| GET | `/api/admin/content/summary` | Collection statistics (with partial errors), recent content commits and current asset revision |
-| GET | `/api/admin/content/deployment?sha=<commit>` | State and explanation for the exact commit SHA |
+| Method | Route                                        | JSON body / result                                                                             |
+| ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/api/admin/content/:collection`             | `{ items: [...] }`                                                                             |
+| GET    | `/api/admin/content/:collection/:id`         | `{ item: ... }`                                                                                |
+| POST   | `/api/admin/content/:collection`             | `{ id, metadata, body }`, returns `{ item }` with 201                                          |
+| PUT    | `/api/admin/content/:collection/:id`         | `{ sha, metadata, body }`, returns `{ item }`                                                  |
+| DELETE | `/api/admin/content/:collection/:id`         | `{ sha }`, returns `{ ok: true, commitSha }`                                                   |
+| GET    | `/api/admin/content/summary`                 | Collection statistics (with partial errors), recent content commits and current asset revision |
+| GET    | `/api/admin/content/deployment?sha=<commit>` | State and explanation for the exact commit SHA                                                 |
 
 An item contains `id`, `sha`, `metadata` and the Markdown `body`. Successful saves also return `commitSha`, which identifies the Git commit separately from the file/blob `sha`. Listing responses include `warnings` for skipped malformed documents. Metadata uses the exact collection field names: common `title`, `description`, `image`, optional `imageAlt`, `published`, `draft`; event `date`, `endDate`, `location`, `registrationUrl`; fundraising `target`, `contributionUrl`. The CMS adds bounds and safety validation to that contract. Omitted optional fields remain omitted. Dates accept valid ISO calendar dates or timestamps; the initial editor exposes calendar dates, preserving existing timestamps until a date field is changed.
 
@@ -146,7 +146,6 @@ This is intended for a small committee content directory. Listing reads at most 
 
 Listings have no pagination and remain subject to Worker subrequest and GitHub rate limits. The Contents API directory limit is 1,000 entries; large directories require a paginated/tree-based provider. Dashboard counts exclude invalid files and indicate collection failures. Only flat `.md` filenames are supported. There is no rich-text editor, scheduled publication, recovery across devices, multi-tab merging, programme editor. Publication dates do not schedule posts. Deployment tracking observes the current asset revision and an optional configured GitHub check, not the entire Cloudflare rollout; older saved commits are verified through ancestry when a newer live build contains them, while missing comparison data stays unverified. No permissions, secrets or Cloudflare console settings were changed by this implementation.
 
-
 ## Media Library
 
 Committee members can use **Media Library** in admin, or **Choose or upload image** in Events/Fundraising. Pick an existing image or upload one without leaving the editor. The modal traps keyboard focus, supports Escape/close, and leaves unsaved post content intact. Featured images keep their `/uploads/...webp` URL in the existing `image` field and a per-post description in optional `imageAlt`. **Insert image from library** inserts an ordinary Markdown image with escaped alt text into the body. **Remove image** removes the featured selection, not the library file.
@@ -163,17 +162,17 @@ Uploads are individually named with a sanitised lowercase stem and a UUID. The c
 
 ### Formats, optimisation and limits
 
-| Limit | Policy |
-| --- | --- |
-| Source file | Static JPEG, PNG or WebP; maximum 12 MiB |
-| Source dimensions | At most 8192px per side and 24 million pixels, checked before browser decoding |
-| Stored file | WebP only; maximum 750 KiB |
-| Stored dimensions | At most 2000px per side and 4 million pixels |
-| Compression | Browser WebP quality 0.82 initially, then 0.74 with further proportional resizing if needed; no upscaling |
-| Transparency | Canvas alpha preserved, verified by decoded-pixel tests |
-| Metadata | Browser canvas removes source metadata; Worker strips ICCP, EXIF and XMP chunks before storage |
-| Library | Maximum 200 managed images and 50 MiB of current image files |
-| Reference scan | At most 150 Markdown files, 120,000 bytes each; larger/unsupported scans block deletion |
+| Limit             | Policy                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Source file       | Static JPEG, PNG or WebP; maximum 12 MiB                                                                  |
+| Source dimensions | At most 8192px per side and 24 million pixels, checked before browser decoding                            |
+| Stored file       | WebP only; maximum 750 KiB                                                                                |
+| Stored dimensions | At most 2000px per side and 4 million pixels                                                              |
+| Compression       | Browser WebP quality 0.82 initially, then 0.74 with further proportional resizing if needed; no upscaling |
+| Transparency      | Canvas alpha preserved, verified by decoded-pixel tests                                                   |
+| Metadata          | Browser canvas removes source metadata; Worker strips ICCP, EXIF and XMP chunks before storage            |
+| Library           | Maximum 200 managed images and 50 MiB of current image files                                              |
+| Reference scan    | At most 150 Markdown files, 120,000 bytes each; larger/unsupported scans block deletion                   |
 
 SVG, HTML, GIF, HEIC, AVIF, animated PNG/WebP and unsupported containers are rejected initially. File extensions and browser MIME claims are not trusted: browser source headers and actual decoding are checked; the server parses the entire WebP container, checks declared dimensions before decoding, decodes pixels independently, validates dimensions/pixel count, and stores only the metadata-stripped bytes. Trailing data, unsupported chunks and incomplete/undecodable pixel streams are rejected. Browser optimisation is a convenience, never the security boundary.
 
@@ -201,15 +200,15 @@ A synchronous lock prevents duplicate UI submissions. Cancelling/interrupting an
 
 All routes are under the existing `/api/admin` Access application and require verified JWT signature/issuer/audience/expiry and the same administrator allowlist. `LOCAL_ADMIN` cannot bypass media authentication. Mutations require same-origin `Origin`, JSON, Zod validation and bounded streaming request reads. POST bodies are capped at 1,100,000 bytes (including base64); other media mutation bodies are capped at 4096 bytes. Preview responses are `image/webp`, `no-store`, `nosniff` and carry a restrictive CSP. No remote URL fetch or arbitrary upload format is accepted.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/admin/media` | Items and warnings |
-| POST | `/api/admin/media` | `{ name, uploadId, alt, content }` (base64 optimised WebP); returns item with commit SHA |
-| GET | `/api/admin/media/:name` | Image details from the repository |
-| GET | `/api/admin/media/:name/preview` | Validated protected bytes, including before public deployment |
-| GET | `/api/admin/media/:name/references` | Saved collection references |
-| PUT | `/api/admin/media/:name` | `{ sha, revision, alt }` to update the default description |
-| DELETE | `/api/admin/media/:name` | `{ sha }`; rechecks references and returns deletion commit SHA |
+| Method | Route                               | Purpose                                                                                  |
+| ------ | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/api/admin/media`                  | Items and warnings                                                                       |
+| POST   | `/api/admin/media`                  | `{ name, uploadId, alt, content }` (base64 optimised WebP); returns item with commit SHA |
+| GET    | `/api/admin/media/:name`            | Image details from the repository                                                        |
+| GET    | `/api/admin/media/:name/preview`    | Validated protected bytes, including before public deployment                            |
+| GET    | `/api/admin/media/:name/references` | Saved collection references                                                              |
+| PUT    | `/api/admin/media/:name`            | `{ sha, revision, alt }` to update the default description                               |
+| DELETE | `/api/admin/media/:name`            | `{ sha }`; rechecks references and returns deletion commit SHA                           |
 
 Errors retain existing meaningful status codes: 400 validation, 401/403 identity/origin, 404 missing media, 409 duplicate/concurrent write/in-use (`references` included for in-use), 413 size/storage limit, 429 rate limit with retry hint, and generic 502/503 backend/scan/configuration failures. Mutation failures are not automatically retried.
 
@@ -223,7 +222,6 @@ The media tests cover real pixel decoding/transparency, signature/type checks, m
 
 Repository-backed storage is suitable for this deliberately small library; every image remains in Git history after deletion, so the 50 MiB limit measures current images, not cumulative repository history. Listings are not paginated, thumbnails load optimised originals lazily through the protected API, and upload bytes are not resumable. Review repository growth before increasing caps. R2 could reduce history growth for a future large media library, but is neither required nor introduced here.
 
-
 The maintained end-to-end media regression suite is optional and does not add Playwright to production dependencies. To reproduce it locally:
 
 ```sh
@@ -235,9 +233,7 @@ npm run test:media:browser
 
 The script opens an ephemeral loopback port, runs the real image optimiser/API/decoder against a test-only repository provider, and shuts down afterward. It never loads GitHub credentials, commits or deploys to a real repository. The test provider is confined to the test file; production API configuration has no mock mode. Normal `npm test` runs all 79 Node tests without requiring a browser. Browser screenshots are written under `/tmp/` for review.
 
-
 Deployment ancestry regressions in `tests/deployment.test.mjs` cover identical/ahead/behind/diverged results, comparison direction, exact-match short-circuiting, bounded/shared caching, uncached API failures, malformed/missing data, optional check failures and current-asset API integration. The existing GitHub App Contents permission covers comparison reads; no new permissions, secrets or deployment configuration are required.
-
 
 ## Site Settings
 
@@ -245,14 +241,14 @@ Deployment ancestry regressions in `tests/deployment.test.mjs` cover identical/a
 
 ### What the committee can edit
 
-| Section | Approved public information |
-| --- | --- |
-| General information | Homepage/default browser title and description, organisation display name, introductory paragraph and regional location |
-| Homepage content | Main heading (up to six lines, with the final line using existing emphasis), convention/about button labels, About heading/paragraph, getting-involved heading/message/link label and newsletter heading/introduction |
-| Convention information | Name, short announcement, provisional date announcement, optional start/end dates and times, venue name/address, description, registration URL and public information message |
-| Contact information | Optional public email, phone number and contact-page introduction |
-| Social and external links | Fixed Facebook/Instagram URL slots; registration URL is in the convention section |
-| Footer content | Optional additional committee note; public contact details and social links are reused from their own sections |
+| Section                   | Approved public information                                                                                                                                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General information       | Homepage/default browser title and description, organisation display name, introductory paragraph and regional location                                                                                               |
+| Homepage content          | Main heading (up to six lines, with the final line using existing emphasis), convention/about button labels, About heading/paragraph, getting-involved heading/message/link label and newsletter heading/introduction |
+| Convention information    | Name, short announcement, provisional date announcement, optional start/end dates and times, venue name/address, description, registration URL and public information message                                         |
+| Contact information       | Optional public email, phone number and contact-page introduction                                                                                                                                                     |
+| Social and external links | Fixed Facebook/Instagram URL slots; registration URL is in the convention section                                                                                                                                     |
+| Footer content            | Optional additional committee note; public contact details and social links are reused from their own sections                                                                                                        |
 
 Fields contain plain text, not Markdown, HTML, scripts or embeds. HTML delimiters/control characters, unexpected fields, unsafe URL schemes/credentials, invalid emails, invalid date ranges and oversized values are rejected. URL slots allow only http(s); clearing a URL hides that link or restores the registration-update destination. Optional missing fields/groups normalize to empty strings; required branding/homepage fields must remain valid. Confirmed dates accept ISO calendar dates and 24-hour times interpreted as Canberra local time. A time requires its corresponding date, and the end cannot precede the start. Clearing confirmed dates uses the provisional announcement, or “Dates to be confirmed” when that too is blank. Venue details can stay unconfirmed without inventing a venue or placeholder date.
 
@@ -293,10 +289,10 @@ Date publication validates the programme and settings at a single Git commit, ch
 
 ### API, security and configuration
 
-| Method | Route | Request / response |
-| --- | --- | --- |
-| GET | `/api/admin/settings` | `{ settings, sha, programme?, programmeError? }` |
-| PUT | `/api/admin/settings` | `{ settings, sha, programmeSha?, acknowledgeDemonstration? }`, returns `{ settings, sha, commitSha }` |
+| Method | Route                 | Request / response                                                                                    |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET    | `/api/admin/settings` | `{ settings, sha, programme?, programmeError? }`                                                      |
+| PUT    | `/api/admin/settings` | `{ settings, sha, programmeSha?, acknowledgeDemonstration? }`, returns `{ settings, sha, commitSha }` |
 
 Only the exact `src/data/site.json` path can be read/written; no client path, repository, branch or template fields are accepted. GET/PUT share existing verified Cloudflare Access JWT checks and administrator allowlisting. `LOCAL_ADMIN` never bypasses settings authorization. PUT requires an exact same-origin Origin header, JSON, strict Zod validation and a bounded 24,000-byte request. Stored settings are also capped at 24,000 UTF-8 bytes. Responses are `no-store`/`nosniff`; field-level validation, conflicts, rate limits with retry hints and sanitized backend errors use the established CMS response conventions. Repository corruption is not silently replaced with competing defaults.
 
@@ -327,7 +323,6 @@ Limitations: no per-page metadata editor, arbitrary sections, general-purpose li
 
 `tests/programme-boundaries.test.mjs` covers opening/closing equality and violations, first/last/intermediate days, optional times, invalid/zero-duration/overnight sessions, both Sydney daylight-saving transitions, demonstration acknowledgement and API field feedback. Time-only publication regressions also retain the existing snapshot/SHA and concurrent-branch safeguards.
 
-
 ## CMS/MCP module boundary
 
 The implementation now lives under [`modules/cms/`](modules/cms/README.md), a private versioned source module. No separate repository or submodule has been created. The module imports no ACTYPAA `src/` files. Its configuration, Worker and React entrypoints and extraction plan are documented in that module README.
@@ -340,7 +335,6 @@ Convention settings cross-document validation remains in `worker/settings/depend
 
 No new deployment variables, libraries, infrastructure, production configuration or public routes were introduced. The module now has an independent lockfile and isolated verification/portable CI; the host retains its own dependency installation. `npm run verify` includes the portable tests. Remaining phase-one constraints include the common Markdown metadata envelope, two-level settings groups, fixed admin/MCP mounts, shared CSS-variable contract and host build of module TSX. Legacy import adapters remain to preserve tests/callers and should be reviewed before final extraction. No live GitHub writes, commits, pushes or deployments were performed for this separation.
 
-
 ### Phase two: package, navigation and style integrity
 
 The CMS is independently installable using `npm ci --prefix modules/cms`; `npm run verify --prefix modules/cms` checks local dependency ownership, portable tests and React types. `npm run verify:isolated --prefix modules/cms` creates a temporary copy without host sources or dependencies, installs from the module lock and verifies it. Both root and module lockfiles are maintained separately; no shared package versions were upgraded. React/ReactDOM remain peers with matching development installs; the host bundler deduplicates React/ReactDOM/Zod when both installs exist.
@@ -352,7 +346,6 @@ All reusable CSS uses `cms-` classes, including `.cms-admin`, `.cms-shell`, `.cm
 Navigation descriptors are validated by `defineCmsConfig()` and again when mounting the React shell. Collections use their dictionary key; extensions and placeholders supply `{ id, label }` (the UI additionally supplies `render` for extensions). Built-in IDs `dashboard`, `media-library`, `site-settings`, plus `media`/`settings` aliases, are reserved. Built-in labels and all other labels must be unique after Unicode/case/whitespace normalization. The Subscribers extension is `subscribers`; human-readable labels can change without changing active identities. Invalid descriptors fail before a request or user interaction instead of silently selecting another module.
 
 Standalone extraction still requires an authorised repository/submodule, release/upgrade policy and integration-path updates; a package-owned browser/Worker harness remains optional future work. Dependency locking, independent verification, CI templates and CSS/navigation boundaries are no longer blockers. No content, authentication, publishing or production infrastructure contracts changed in this phase.
-
 
 ### Registering a host administration extension
 
@@ -368,7 +361,10 @@ const extensionComponents = defineExtensionComponents([
   ["reports", ReportsAdmin],
 ]);
 // cmsConfig.extensions includes { id: "reports", label: "Reports" }.
-const extensions = resolveAdminExtensions(cmsConfig.extensions, extensionComponents);
+const extensions = resolveAdminExtensions(
+  cmsConfig.extensions,
+  extensionComponents,
+);
 // Use extensions in adminConfig.
 ```
 
