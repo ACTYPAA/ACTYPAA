@@ -317,13 +317,11 @@ try {
     ctx.fillRect(0, 0, 2500, 2000);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await page
-    .getByLabel("Choose image", { exact: true })
-    .setInputFiles({
-      name: "Large poster.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(large, "base64"),
-    });
+  await page.getByLabel("Choose image", { exact: true }).setInputFiles({
+    name: "Large poster.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(large, "base64"),
+  });
   await page
     .getByRole("button", { name: "Upload image", exact: true })
     .waitFor();
@@ -338,13 +336,11 @@ try {
   assert.equal(items[1].width, 2000);
   assert.equal(items[1].height, 800);
   assert.ok(items[1].size <= 750 * 1024);
-  await page
-    .getByLabel("Choose image", { exact: true })
-    .setInputFiles({
-      name: "unsafe.png",
-      mimeType: "image/png",
-      buffer: Buffer.from("<svg onload=alert(1)></svg>"),
-    });
+  await page.getByLabel("Choose image", { exact: true }).setInputFiles({
+    name: "unsafe.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("<svg onload=alert(1)></svg>"),
+  });
   await page
     .getByRole("alert")
     .getByText("Invalid or unsupported image.", { exact: false })

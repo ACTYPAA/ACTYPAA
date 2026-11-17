@@ -1,44 +1,44 @@
 ---
 interface Props {
-    title: string;
-    description: string;
-    href: string;
-    image?: string;
-    date?: Date;
-    label?: string;
+  title: string;
+  description: string;
+  href: string;
+  image?: string;
+  date?: Date;
+  label?: string;
 }
 
 const { title, description, href, image, date, label } = Astro.props;
 
 const dateLabel = date
-    ? new Intl.DateTimeFormat("en-AU", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "Australia/Sydney",
-      }).format(date)
-    : undefined;
+  ? new Intl.DateTimeFormat("en-AU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Australia/Sydney",
+    }).format(date)
+  : undefined;
 ---
 
 <article class="content-card">
-    {image && (
-        <a href={href} class="content-card-image">
-            <img src={image} alt="" loading="lazy" />
-        </a>
-    )}
+  {image && (
+    <a href={href} class="content-card-image">
+      <img src={image} alt="" loading="lazy" />
+    </a>
+  )}
 
-    <div class="content-card-body">
-        {label && <p class="eyebrow">{label}</p>}
+  <div class="content-card-body">
+    {label && <p class="eyebrow">{label}</p>}
 
-        {date && <time datetime={date.toISOString()}>{dateLabel}</time>}
+    {date && <time datetime={date.toISOString()}>{dateLabel}</time>}
 
-        <h2>
-            <a href={href}>{title}</a>
-        </h2>
-        <p>{description}</p>
+    <h2>
+      <a href={href}>{title}</a>
+    </h2>
+    <p>{description}</p>
 
-        <a class="content-card-link" href={href}>
-            Read more <span aria-hidden="true">→</span>
-        </a>
-    </div>
+    <a class="content-card-link" href={href}>
+      Read more <span aria-hidden="true">→</span>
+    </a>
+  </div>
 </article>
