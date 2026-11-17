@@ -141,27 +141,27 @@
   object-fit: cover;
 }
 
-.content-prose {
+:is(.content-prose, .cms-prose) {
   margin-bottom: 3rem;
   line-height: 1.8;
 }
 
-.content-prose h2 {
+:is(.content-prose, .cms-prose) h2 {
   margin-top: 2.5rem;
   font-size: clamp(1.6rem, 3vw, 2.1rem);
 }
 
-.content-prose h3 {
+:is(.content-prose, .cms-prose) h3 {
   margin-top: 2rem;
 }
 
-.content-prose p,
-.content-prose ul,
-.content-prose ol {
+:is(.content-prose, .cms-prose) p,
+:is(.content-prose, .cms-prose) ul,
+:is(.content-prose, .cms-prose) ol {
   margin-bottom: 1.25rem;
 }
 
-.content-prose a {
+:is(.content-prose, .cms-prose) a {
   color: var(--color-primary);
   text-underline-offset: 3px;
 }
@@ -206,22 +206,22 @@
   }
 }
 /* Keep shared public Markdown and editor preview readable on narrow screens. */
-.content-prose {
+:is(.content-prose, .cms-prose) {
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.content-prose img {
+:is(.content-prose, .cms-prose) img {
   max-width: 100%;
   height: auto;
 }
-.content-prose pre {
+:is(.content-prose, .cms-prose) pre {
   max-width: 100%;
   overflow-x: auto;
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-small);
 }
-.content-prose blockquote {
+:is(.content-prose, .cms-prose) blockquote {
   margin-inline: 0;
   padding-left: 1rem;
   border-left: 3px solid var(--color-primary);

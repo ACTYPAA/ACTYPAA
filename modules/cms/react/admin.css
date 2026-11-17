@@ -1,16 +1,16 @@
-.admin-body {
+.cms-body {
   background: var(--color-background);
   color: var(--color-text);
 }
-.admin-shell {
+.cms-shell {
   max-width: 1180px;
   margin: auto;
   padding: 0 2rem 3rem;
 }
-.subscriber-admin {
+.cms-admin {
   font-size: 0.9rem;
 }
-.admin-nav {
+.cms-nav {
   min-height: 94px;
   display: flex;
   align-items: center;
@@ -18,15 +18,15 @@
   gap: 1rem;
   border-bottom: 1px solid var(--color-border);
 }
-.admin-nav a {
+.cms-nav a {
   text-decoration: none;
 }
-.admin-nav > div {
+.cms-nav > div {
   display: flex;
   gap: 1.5rem;
   font-size: 0.85rem;
 }
-.admin-brand {
+.cms-brand {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -34,7 +34,7 @@
   color: var(--color-heading);
   letter-spacing: 0.03em;
 }
-.brand-icon {
+.cms-brand-icon {
   display: grid;
   place-items: center;
   width: 36px;
@@ -44,7 +44,7 @@
   border-radius: 11px;
   font-size: 1.15rem;
 }
-.admin-badge {
+.cms-badge {
   background: var(--color-primary);
   color: var(--color-text-white);
   border-radius: 6px;
@@ -53,61 +53,43 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.admin-heading {
+.cms-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 2rem;
   padding: 3rem 0 2rem;
 }
-.admin-heading h1 {
+.cms-heading h1 {
   font-size: clamp(2rem, 5vw, 2.7rem);
   margin: 0 0 0.6rem;
   letter-spacing: -0.045em;
 }
-.admin-heading p {
+.cms-heading p {
   margin: 0;
 }
-.admin-heading .admin-eyebrow {
+.cms-heading .cms-eyebrow {
   color: var(--color-primary);
   font-size: 0.68rem;
   letter-spacing: 0.13em;
   font-weight: 750;
   margin-bottom: 0.7rem;
 }
-.subscriber-count {
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  padding: 1rem 1.5rem;
-  min-width: 180px;
-  box-shadow: 0 3px 8px var(--color-border);
-}
-.subscriber-count span {
-  font-size: 0.75rem;
-  display: block;
-}
-.subscriber-count strong {
-  font-size: 2rem;
-  color: var(--cms-table-heading, var(--color-heading));
-  display: block;
-  line-height: 1.3;
-}
-.admin-card {
+.cms-card {
   background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: 16px;
   box-shadow: 0 5px 20px var(--color-border);
   overflow: hidden;
 }
-.admin-tools {
+.cms-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.7rem;
   padding: 1.4rem 1.5rem;
 }
-.admin-tools label {
+.cms-tools label {
   display: grid;
   gap: 0.4rem;
   flex: 1;
@@ -115,65 +97,51 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
-.subscriber-admin input,
-.subscriber-admin button,
-.export-button {
+.cms-admin input,
+.cms-admin button {
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 0.65rem 0.9rem;
   font: inherit;
   min-height: 43px;
 }
-.subscriber-admin input {
+.cms-admin input {
   background: var(--color-background);
   width: 100%;
 }
-.subscriber-admin button {
+.cms-admin button {
   background: var(--color-background);
   color: var(--color-text);
   cursor: pointer;
 }
-.subscriber-admin button:disabled {
+.cms-admin button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
-.export-button {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  background: var(--color-muted);
-  color: var(--color-text-white);
-  font-weight: 600;
-  font-size: 0.8rem;
-}
-.export-button.secondary {
-  background: var(--color-background);
-  color: var(--color-text);
-}
-.subscriber-admin a:hover,
-.subscriber-admin button:hover {
+.cms-admin a:hover,
+.cms-admin button:hover {
   filter: brightness(0.94);
 }
-.subscriber-admin :is(a, button, input):focus-visible {
+.cms-admin :is(a, button, input):focus-visible {
   outline: 3px solid var(--color-accent-secondary);
   outline-offset: 3px;
 }
-.admin-card > [role="status"] {
+.cms-card > [role="status"] {
   border-top: 1px solid var(--color-border);
   padding: 0.8rem 1.5rem;
   margin: 0;
   color: var(--color-text);
   font-size: 0.75rem;
 }
-.admin-table {
+.cms-table {
   overflow-x: auto;
 }
-.subscriber-admin table {
+.cms-admin table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
-.subscriber-admin th {
+.cms-admin th {
   padding: 0.85rem 1.5rem;
   background: var(--color-background);
   font-size: 0.7rem;
@@ -183,45 +151,33 @@
   color: var(--color-text);
   border-block: 1px solid var(--color-border);
 }
-.subscriber-admin td {
+.cms-admin td {
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
-.subscriber-admin td:first-child {
+.cms-admin td:first-child {
   color: var(--color-text);
   min-width: 200px;
 }
-.subscriber-admin td strong {
+.cms-admin td strong {
   font-weight: 600;
 }
-.subscriber-admin td:last-child {
+.cms-admin td:last-child {
   font-size: 0.8rem;
   white-space: nowrap;
 }
-.subscriber-avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-right: 0.75rem;
-  border-radius: 50%;
-  background: var(--color-background);
-  color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 650;
-}
-.subscriber-admin tbody tr:last-child td {
+.cms-admin tbody tr:last-child td {
   border-bottom: 0;
 }
-.subscriber-admin tbody tr:hover {
+.cms-admin tbody tr:hover {
   background: var(--color-background);
 }
-.admin-empty {
+.cms-empty {
   padding: 4rem 1.5rem;
   text-align: center;
 }
-.admin-empty > span {
+.cms-empty > span {
   display: inline-grid;
   place-items: center;
   width: 54px;
@@ -231,66 +187,51 @@
   font-size: 1.5rem;
   margin-bottom: 1rem;
 }
-.admin-empty h2 {
+.cms-empty h2 {
   font-size: 1.25rem;
   margin-bottom: 0.6rem;
   letter-spacing: -0.02em;
 }
-.admin-empty p {
+.cms-empty p {
   color: var(--color-text);
 }
-.admin-empty a {
+.cms-empty a {
   color: var(--color-primary);
 }
-.subscriber-admin [role="alert"] {
+.cms-admin [role="alert"] {
   margin: 1rem 1.5rem;
   padding: 1rem;
   background: var(--color-background);
   color: var(--color-text);
   border-radius: 8px;
 }
-.admin-footnote {
-  text-align: center;
-  color: var(--color-text);
-  margin-top: 1.25rem;
-}
 @media (max-width: 650px) {
-  .admin-shell {
+  .cms-shell {
     padding-inline: 1rem;
   }
-  .admin-nav {
+  .cms-nav {
     min-height: 78px;
   }
-  .admin-nav > div {
+  .cms-nav > div {
     gap: 0.8rem;
     font-size: 0.75rem;
   }
-  .admin-heading {
+  .cms-heading {
     align-items: start;
     padding-top: 2rem;
     gap: 1rem;
   }
-  .subscriber-count {
-    min-width: 105px;
-    padding: 0.7rem;
-  }
-  .subscriber-count span {
-    font-size: 0.65rem;
-  }
-  .subscriber-count strong {
-    font-size: 1.6rem;
-  }
-  .admin-tools {
+  .cms-tools {
     padding: 1rem;
   }
-  .admin-tools label {
+  .cms-tools label {
     flex-basis: 100%;
   }
-  .subscriber-admin td,
-  .subscriber-admin th {
+  .cms-admin td,
+  .cms-admin th {
     padding: 0.85rem 1rem;
   }
-  .admin-badge {
+  .cms-badge {
     display: none;
   }
 }
@@ -313,7 +254,7 @@
   display: block;
   font-size: 0.65rem;
 }
-.dashboard-cards,
+.cms-dashboard-card,
 .cms-editor {
   padding: 1.5rem;
 }
@@ -348,7 +289,7 @@ form.cms-editor {
   padding-inline: 0.4rem;
   font-weight: 600;
 }
-.subscriber-admin :is(textarea, select) {
+.cms-admin :is(textarea, select) {
   font: inherit;
   padding: 0.7rem;
   border: 1px solid var(--color-border);
@@ -358,7 +299,7 @@ form.cms-editor {
   width: 100%;
   min-height: 44px;
 }
-.subscriber-admin textarea {
+.cms-admin textarea {
   resize: vertical;
   min-height: 100px;
 }
@@ -367,7 +308,7 @@ form.cms-editor {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
-.subscriber-admin .cms-body-input {
+.cms-admin .cms-body-input {
   min-height: 450px;
   font-family: monospace;
   font-weight: 400;
@@ -386,15 +327,15 @@ form.cms-editor {
 .cms-preview h1 {
   font-size: 2rem;
 }
-.subscriber-admin .cms-primary {
+.cms-admin .cms-primary {
   background: var(--color-primary);
   color: white;
 }
-.subscriber-admin :is(textarea, select):focus-visible {
+.cms-admin :is(textarea, select):focus-visible {
   outline: 3px solid var(--color-accent-secondary);
   outline-offset: 3px;
 }
-.subscriber-admin [role="alert"] {
+.cms-admin [role="alert"] {
   border: 2px solid var(--color-primary);
   overflow-wrap: anywhere;
 }
@@ -436,7 +377,7 @@ form.cms-editor {
   color: var(--color-primary);
   font-size: 0.8rem;
 }
-.subscriber-admin [aria-invalid="true"] {
+.cms-admin [aria-invalid="true"] {
   border: 2px solid var(--color-primary);
 }
 .cms-formatting {
@@ -516,10 +457,10 @@ form.cms-editor {
   .cms-navigation button {
     flex: 1 0 40%;
   }
-  .cms-editor .admin-tools {
+  .cms-editor .cms-tools {
     padding-inline: 0;
   }
-  .cms-editor .admin-tools button {
+  .cms-editor .cms-tools button {
     flex: 1 1 auto;
   }
   .cms-preview {
@@ -541,7 +482,7 @@ form.cms-editor {
   font-size: 1.4rem;
   margin-top: 0;
 }
-.cms-media-upload.is-dragging {
+.cms-media-upload.cms-is-dragging {
   outline: 3px dashed var(--color-primary);
   outline-offset: 4px;
 }
@@ -571,7 +512,7 @@ form.cms-editor {
   gap: 1rem;
   padding: 1.25rem;
 }
-.subscriber-admin .cms-media-tile {
+.cms-admin .cms-media-tile {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -739,7 +680,7 @@ form.cms-editor {
   min-height: 44px;
   cursor: pointer;
 }
-.subscriber-admin .cms-settings-choice input {
+.cms-admin .cms-settings-choice input {
   width: 1.2rem;
   min-height: 1.2rem;
   height: 1.2rem;

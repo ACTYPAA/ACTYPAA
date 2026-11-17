@@ -74,7 +74,7 @@ SUBSCRIBERS.md         Subscriber system setup and operations
 .dev.vars.example      Local development configuration template
 ```
 
-The reusable boundary and future extraction plan are documented in [modules/cms/README.md](modules/cms/README.md). The module has no imports from the host’s `src/` directory; ACTYPAA supplies its schemas, paths, branding, subscriber navigation extension and programme checks. Existing URLs, content formats and production configuration are preserved.
+Independent CMS installation/verification (`npm ci --prefix modules/cms`, `npm run verify:isolated --prefix modules/cms`), navigation constraints, CI and the future extraction plan are documented in [modules/cms/README.md](modules/cms/README.md). The module has no imports from the host’s `src/` directory; ACTYPAA supplies its schemas, paths, branding, subscriber navigation extension and programme checks. Existing URLs, content formats and production configuration are preserved.
 
 ## Getting started
 

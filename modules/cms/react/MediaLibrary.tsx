@@ -265,9 +265,9 @@ export default function MediaLibrary({
   return (
     <div className="cms-media" aria-busy={busy || loading}>
       {!onSelect && (
-        <header className="admin-heading">
+        <header className="cms-heading">
           <div>
-            <p className="admin-eyebrow">WEBSITE IMAGES</p>
+            <p className="cms-eyebrow">WEBSITE IMAGES</p>
             <h1>Media Library</h1>
             <p>
               Upload artwork, add descriptions and choose images for your posts.
@@ -313,7 +313,7 @@ export default function MediaLibrary({
       )}
       {commit && <DeploymentStatus sha={commit} />}
       <section
-        className={`admin-card cms-media-upload ${dragging ? "is-dragging" : ""}`}
+        className={`cms-card cms-media-upload ${dragging ? "cms-is-dragging" : ""}`}
         aria-label="Upload an image"
         onDragOver={(event) => {
           event.preventDefault();
@@ -426,10 +426,10 @@ export default function MediaLibrary({
         )}
       </section>
       <section
-        className="admin-card cms-media-directory"
+        className="cms-card cms-media-directory"
         aria-label="Image library"
       >
-        <div className="admin-tools">
+        <div className="cms-tools">
           <label>
             Search images
             <input
@@ -460,7 +460,7 @@ export default function MediaLibrary({
           {loading ? "Loading images…" : `${visible.length} images shown`}
         </p>
         {!loading && !error && !visible.length && (
-          <div className="admin-empty">
+          <div className="cms-empty">
             <h2>
               {query ? "No matching images" : "Your image library is empty"}
             </h2>
@@ -499,7 +499,7 @@ export default function MediaLibrary({
       </section>
       {selected && (
         <section
-          className="admin-card cms-media-details"
+          className="cms-card cms-media-details"
           aria-label="Selected image details"
         >
           <h2>Image details</h2>

@@ -1,3 +1,4 @@
+import { createNavigation } from "../config.js";
 import { useState, type ReactNode } from "react";
 import { CmsContext, type CmsUiConfig, useCms } from "./context";
 import ContentAdmin from "./ContentAdmin";
@@ -6,6 +7,12 @@ import MediaLibrary from "./MediaLibrary";
 import SettingsAdmin from "./SettingsAdmin";
 import "./admin.css";
 export default function AdminApp({ config }: { config: CmsUiConfig }) {
+  createNavigation(config);
+  for (const entry of config.extensions)
+    if (typeof entry.render !== "function")
+      throw Error(
+        `Navigation extension "${entry.id}" requires a render function.`,
+      );
   return (
     <CmsContext.Provider value={config}>
       <AdminShell />
@@ -14,7 +21,7 @@ export default function AdminApp({ config }: { config: CmsUiConfig }) {
 }
 function AdminShell() {
   const config = useCms();
-  const [section, setSection] = useState("Dashboard");
+  const [section, setSection] = useState("dashboard");
   const [dirty, setDirty] = useState(false);
   function navigate(next: string) {
     if (next === section) return;
@@ -29,33 +36,33 @@ function AdminShell() {
     setSection(next);
   }
   let content: ReactNode;
-  const collection = Object.keys(config.collections).find(
-    (id) => config.collections[id].label === section,
-  );
-  const extension = config.extensions.find((item) => item.label === section);
+  const collection = Object.hasOwn(config.collections, section)
+    ? section
+    : undefined;
+  const extension = config.extensions.find((item) => item.id === section);
   if (extension) content = extension.render(setDirty);
   else if (collection)
     content = (
       <ContentAdmin key={section} collection={collection} onDirty={setDirty} />
     );
-  else if (section === "Media Library")
+  else if (section === "media-library")
     content = <MediaLibrary onDirty={setDirty} />;
-  else if (section === "Site Settings")
+  else if (section === "site-settings")
     content = <SettingsAdmin onDirty={setDirty} />;
   else content = <Dashboard navigate={navigate} />;
   return (
-    <div className="subscriber-admin">
-      <nav className="admin-nav" aria-label="Account">
+    <div className="cms-admin">
+      <nav className="cms-nav" aria-label="Account">
         <a
-          className="admin-brand"
+          className="cms-brand"
           href="/admin/"
           onClick={(e) => {
             e.preventDefault();
-            navigate("Dashboard");
+            navigate("dashboard");
           }}
         >
-          <span className="brand-icon">{config.icon}</span> {config.name}{" "}
-          <span className="admin-badge">Admin</span>
+          <span className="cms-brand-icon">{config.icon}</span> {config.name}{" "}
+          <span className="cms-badge">Admin</span>
         </a>
         <div>
           <a
@@ -84,26 +91,22 @@ function AdminShell() {
         </div>
       </nav>
       <nav className="cms-navigation" aria-label="Admin sections">
-        {[
-          "Dashboard",
-          ...config.extensions.map((item) => item.label),
-          ...Object.values(config.collections).map((item) => item.label),
-          "Media Library",
-          "Site Settings",
-        ].map((name) => (
-          <button
-            key={name}
-            aria-current={section === name ? "page" : undefined}
-            onClick={() => navigate(name)}
-          >
-            {name}
-          </button>
-        ))}
-        {config.placeholders.map((name) => (
-          <span key={name}>
-            {name} <small>Coming later</small>
-          </span>
-        ))}
+        {createNavigation(config).map((entry) =>
+          entry.kind === "placeholder" ? (
+            <span key={entry.id}>
+              {entry.label} <small>Coming later</small>
+            </span>
+          ) : (
+            <button
+              key={entry.id}
+              data-cms-nav={entry.id}
+              aria-current={section === entry.id ? "page" : undefined}
+              onClick={() => navigate(entry.id)}
+            >
+              {entry.label}
+            </button>
+          ),
+        )}
       </nav>
       {content}
     </div>

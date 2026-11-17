@@ -1,4 +1,4 @@
-# CMS/MCP platform — phase one boundary
+# CMS/MCP platform — extraction preparation
 
 This directory is a private, source-consumed module, version `0.1.0`. It is not a separate repository, Git submodule or published npm package. Its implementation imports only files inside this directory and declared packages. ACTYPAA is one host; it is not a built-in configuration.
 
@@ -29,6 +29,8 @@ The host owns public templates, assets, branding/theme variables, SEO, content a
 
 - `id`, `name`, `icon`, `locale`, `timeZone` and a device-storage `recoveryPrefix` chosen by the host.
 - `collections`: identifier → `{ label, path, schema, fields, dateField? }`. `schema` is the complete Zod metadata schema; `fields` contains the additional editorial inputs (`key`, `label`, optional `type`, `required`, `currency`). The shared Markdown document envelope is `{ metadata, body }`. The current editor assumes the established common fields `title`, `description`, `published`, `draft`, optional `image`/`imageAlt`.
+- `extensions`: optional `{ id, label }[]` navigation descriptors; rendering stays in the host React configuration.
+- `placeholders`: optional `{ id, label }[]` inactive navigation entries, validated in the same namespace.
 - `settings`: `{ path, schema }`, a single structured JSON document.
 - `media`: `{ path, url }`, the exact repository directory and public URL prefix. The managed `_media.json` manifest is in that directory.
 - `mcp`: `{ name, version, metadataDescription }`, describing the host's actual collections.
@@ -71,11 +73,21 @@ The generic settings service reads both settings and dependency data at one pare
 
 `react/index.ts` exports `CmsAdmin`, individual editor/picker/status components, `CmsContext` and the `CmsUiConfig`/editor field types. The host supplies configuration through `<CmsAdmin config={uiConfig} />`, or `CmsContext` around individual editors.
 
-The UI configuration supplies collection schemas/fields and optional per-collection `Preview` components; branded shell copy; optional navigation `extensions` and `placeholders`; and settings `sections`, `introduction`, `editingHelp`, `summary`, `Review`, `readContext`, `review` and `saveOptions`. `review` returns `{ changed, blocked, issues, advisory }`. A host without cross-document checks can return `{ changed: false, blocked: false, issues: [], advisory: false }`, use an empty `Review`, preserve context unchanged and return no additional save options. This is a set of direct callbacks, not a plugin registry.
+The UI configuration supplies collection schemas/fields and optional per-collection `Preview` components; branded shell copy; navigation `extensions` (`{ id, label, render }`) and `placeholders` (`{ id, label }`); and settings `sections`, `introduction`, `editingHelp`, `summary`, `Review`, `readContext`, `review` and `saveOptions`. `review` returns `{ changed, blocked, issues, advisory }`. A host without cross-document checks can return `{ changed: false, blocked: false, issues: [], advisory: false }`, use an empty `Review`, preserve context unchanged and return no additional save options. This is a set of direct callbacks, not a plugin registry.
 
 Settings recovery/reconciliation currently supports a versioned document with two-level groups of string-valued fields, matching the existing settings editor. Recovery helpers require the host schema and storage key; they never load a host file themselves. Text, multiline values, optional blanks, baseline SHA and explicit conflict choices retain the existing behaviour. Host namespace keys preserve existing recovery copies across this move.
 
-The module supplies component layout CSS via `react/admin.css` / `styles.css`; the host supplies global typography, colour variables and optional prose CSS for Markdown preview. The legacy `.subscriber-admin` CSS scope remains for compatibility; it contains shared shell/form layout, not subscriber behaviour. Public ACTYPAA styles remain in the host. Rendering and bundling of source TSX are performed by the host's React-capable build; the module has no Astro import/runtime dependency.
+The module supplies component layout CSS via `react/admin.css` / `styles.css`. All platform-owned classes use the `cms-` namespace: `.cms-admin`, `.cms-body`, `.cms-shell`, `.cms-heading`, `.cms-card`, `.cms-brand-icon`, etc. Do not use the old `.subscriber-admin`/`.admin-*` classes for the platform. The host supplies global typography, colour variables and optional `.cms-prose` preview styling; the public `.content-prose` class stays host-owned. Selectors are CMS-scoped and do not style unrelated host controls. Public ACTYPAA styles remain in the host.
+
+Subscriber count/avatar/export/footer rules live exclusively in ACTYPAA's `src/components/admin/subscriber.css`, alongside its `.subscriber-admin` component. That host extension may use generic `cms-` layout classes while retaining its own `subscriber-` styling. Rendering and bundling of source TSX are performed by the host's React-capable build; the package has no Astro import/runtime dependency.
+
+### Navigation integrity
+
+Navigation selects stable identifiers, never translated/display labels. Built-ins are **`dashboard` → Dashboard**, **`media-library` → Media Library**, and **`site-settings` → Site Settings**. Identifiers **`media`** and **`settings`** are also reserved aliases. Collection dictionary keys and extension/placeholder `id` values must be unique lowercase ASCII identifiers (letters, digits and hyphens, starting with a letter).
+
+`defineCmsConfig()` validates collections, extensions and placeholders together. React mounting repeats the same validation for the UI descriptors, so adding an unvalidated UI extension cannot shadow a module. Labels must be nonempty and unique across built-ins, collections, extensions and placeholders; collision detection uses Unicode compatibility normalization, case-insensitive comparison and collapsed/trimmed whitespace. `" Media   Library "` conflicts with `"Media Library"`. Invalid configurations throw an actionable error naming the conflicting identifier/label before request handling or navigation rendering.
+
+For example, ACTYPAA declares `{ id: "subscribers", label: "Subscribers" }` in its host configuration, then resolves it through the typed component registry in `src/cms/admin.tsx` and `src/cms/extension-registry.ts`. Unregistered IDs fail early; only the host owns this component registry. See the host `CMS.md` registration example. Renaming that label does not change its active navigation identity. JavaScript objects cannot represent two identical collection keys; duplicate extension IDs, extension/collection collisions and duplicate collection labels are explicitly rejected.
 
 ## Environment and build contract
 
@@ -83,18 +95,49 @@ The host passes the Worker environment explicitly. The unchanged GitHub bindings
 
 Access bindings remain `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `CMS_ADMIN_EMAILS`; MCP additionally uses `CMS_PLUGIN_ACCESS_AUD`, `CMS_PLUGIN_EMAIL`, `CMS_PLUGIN_ROLE`, `CMS_PLUGIN_RESOURCE`. They are host deployment values, absent from the module. The host owns OAuth/Access discovery mounting and public asset binding. The `revision(request, env)` callback returns the validated live commit SHA or `null`; ACTYPAA reads its static `/build-info.json`. R2 is not required, read or written by module operations.
 
-The package manifest records existing library ownership and React peer dependencies. No dependency was added to the application. In this phase the root installation supplies those packages; a future extraction must choose local-package/workspace installation or matching host dependencies and record its own lockfile. Wasm media decoding still requires the Cloudflare Worker bundler to support the existing Photon workerd import. The module is source-consumed, not precompiled, and requires compatible Node/React/Zod/toolchain versions.
+## Independent installation and dependency ownership
+
+The package has its own **`package-lock.json`**, with the existing host-locked versions preserved. Runtime dependencies belong in `dependencies`; React/ReactDOM are peers supplied by consumers and also development dependencies for standalone verification. TypeScript and React types are development dependencies. No new runtime library or version upgrade was introduced. The independent lock contains no Astro, host source paths, workspaces or local package links.
+
+From an independent checkout of this directory:
+
+```sh
+npm ci
+npm run verify
+npm run verify:isolated
+```
+
+From the current host checkout:
+
+```sh
+npm ci --prefix modules/cms
+npm run verify --prefix modules/cms
+npm run verify:isolated --prefix modules/cms
+npm run verify
+```
+
+Package verification first checks that all declared runtime, development and peer packages exist in this package's own `node_modules`; it fails instead of silently using ancestor dependencies. Then it runs portable tests and its own Astro-independent React type check. `verify:isolated` copies only the package (excluding installed dependencies and Git metadata) into a fresh OS temporary directory, clears Node search/preload overrides, performs **`npm ci`**, and verifies that copy. The temporary copy is removed even on failure. It does not copy ACTYPAA source or host-installed dependencies.
+
+Use `npm ci` for reproducible checks. When intentionally changing dependencies, update `package.json` and this package's lock together using npm in this directory, review version changes, and run isolated verification. Do not copy the host lockfile as a maintained workflow. The initial independent graph was seeded from existing host resolutions to avoid upgrades, then npm pruned host-only packages. Root `package-lock.json` is unchanged and still owns the host application. Optional browser tools remain host test tools, not new runtime dependencies of this package.
+
+The host still source-consumes the module and supplies its own matching packages; it need not install the nested package to build. If both installs exist, ACTYPAA's Vite integration explicitly deduplicates `react`, `react-dom` and `zod`, retaining one browser React runtime/schema library. The in-place installation plus host regression/build/browser checks cover this case. Wasm decoding continues using the existing Photon workerd entrypoint; use the host Wrangler dry-run to verify the actual Worker bundle. Source compilation, the existing GitHub/Cloudflare model and compatible toolchain/peer versions remain integration requirements.
+
+## Continuous integration
+
+- **Standalone template:** `.github/workflows/ci.yml` inside this package. In a future repository it becomes the root workflow unchanged. It checks out the package, uses Node 22 and its own npm lock cache, runs `npm ci`, package verification and the isolated-copy check. It has read-only repository permissions and requires no host configuration, GitHub App secrets, production bindings or ACTYPAA paths.
+- **Current ACTYPAA workflow:** the host `.github/workflows/ci.yml` has a separate CMS job that runs `verify:isolated` with the module lock cache, independently of the existing host install/check/test/build job. The CMS job installs only a temporary package copy. Nested workflows are not executed by GitHub while the module remains under `modules/cms`; the host job provides coverage now.
+- Package tests guard lock/dependency declarations, portable workflow commands, import boundaries and navigation/CSS naming. Root integration tests guard ACTYPAA extension descriptors and the host CI mount. GitHub Actions execution itself must still run on a PR/push; local checks exercise the same package commands without pushing changes.
 
 ## Tests and extraction plan
 
-Run `npm run verify` in this directory for portable tests and a React TypeScript check using the module’s own Astro-independent `tsconfig.json`. The host's `npm run verify` includes them alongside host integration tests, Astro diagnostics and the public production build. Tests use a synthetic `articles` collection, different settings groups, different repository/media paths and different identities; they also assert that source imports do not escape this directory. Existing root tests verify ACTYPAA schemas, real host routing, MCP audience separation, subscriber behaviour, programme bounds, media operations and deployment ancestry.
+After `npm ci`, run `npm run verify` in this directory for local dependency checks, portable tests and a React TypeScript check using its own Astro-independent `tsconfig.json`. The host's `npm run verify` includes them alongside host integration tests, Astro diagnostics and the public production build. Tests use a synthetic `articles` collection, different settings groups, different repository/media paths and different identities; they also assert that source imports do not escape this directory. Existing root tests verify ACTYPAA schemas, real host routing, MCP audience separation, subscriber behaviour, programme bounds, media operations and deployment ancestry.
 
 Future extraction should:
 
-1. Keep this directory's source, manifest, tests and docs together; establish its independent CI/browser harness and dependency lockfile (portable tests and an independent React type check already live here).
+1. Keep this directory's source, manifest, tests and docs together; retain the independent lockfile, portable CI template, tests and React type check; decide whether the host browser harness should become a separate package-level harness.
 2. Review and freeze the version-1 configuration, recovery, route and service contracts. Keep common metadata, settings shape, fixed administrative route mounts and resource limits explicit rather than claiming arbitrary CMS compatibility.
 3. Create the independent repository only when authorised; move this directory there, then pin its reviewed revision as a Git submodule in each host.
 4. Update the host integration imports to the chosen submodule path/package exports; remove or retain deliberate compatibility shims. Do not move host content, programme logic, subscribers or production secrets into it.
 5. Install its declared dependencies/React peers with the host build, include the module in TypeScript checks, and run portable tests plus each host's full integration/build/Worker bundle checks before upgrading the pinned revision.
 
-Remaining coupling is intentional: the GitHub/Cloudflare deployment model, current content envelope, two-level settings editor, fixed API mount URLs, shared CSS-variable names and source compilation. ACTYPAA's old `worker/{cms,media,settings}` and `src/components/admin` imports remain thin host adapters for current tests/callers; new integrations should use the module entrypoints. No repository, submodule, remote, deployment or production configuration was created or changed in phase one.
+Remaining coupling is intentional: the GitHub/Cloudflare deployment model, current content envelope, two-level settings editor, fixed API mount URLs, shared CSS-variable names and source compilation. ACTYPAA's old `worker/{cms,media,settings}` and `src/components/admin` imports remain thin host adapters for current tests/callers; new integrations should use the module entrypoints. Dependency locking/CI, CSS namespacing and navigation integrity are now implemented. No repository, submodule, remote, deployment or production configuration was created or changed. Remaining extraction decisions include package/repository ownership, release/versioning policy, migration of legacy host import adapters, a standalone browser/Worker harness, and pinning/updating the authorised future submodule revision.

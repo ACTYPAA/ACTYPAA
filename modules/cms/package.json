@@ -17,7 +17,9 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "tsc --project tsconfig.json",
-    "verify": "npm test && npm run check"
+    "verify": "npm run check:dependencies && npm test && npm run check",
+    "verify:isolated": "node scripts/verify-isolated.mjs",
+    "check:dependencies": "node scripts/check-dependencies.mjs"
   },
   "peerDependencies": {
     "react": "^19.3.1",
@@ -35,6 +37,11 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

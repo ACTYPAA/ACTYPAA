@@ -1,4 +1,62 @@
 import { z } from "zod";
+export const BUILTIN_NAVIGATION = Object.freeze([
+  Object.freeze({ id: "dashboard", label: "Dashboard" }),
+  Object.freeze({ id: "media-library", label: "Media Library" }),
+  Object.freeze({ id: "site-settings", label: "Site Settings" }),
+]);
+const navigationId = z
+  .string()
+  .regex(
+    /^[a-z][a-z0-9-]*$/,
+    "Navigation identifiers must use lowercase letters, digits and hyphens, beginning with a letter.",
+  );
+const navigationLabel = z
+  .string()
+  .trim()
+  .min(1, "Navigation labels cannot be blank.");
+const navigationEntry = z
+  .object({ id: navigationId, label: navigationLabel })
+  .strict();
+export const normaliseNavigationLabel = (label) =>
+  label.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase();
+// Called by configuration loading and React mounting, including UI extensions.
+/** @param {{collections: Record<string,{label:string}>, extensions?: ReadonlyArray<{id:string,label:string}>, placeholders?: ReadonlyArray<{id:string,label:string}>}} config */
+export function createNavigation({
+  collections,
+  extensions = [],
+  placeholders = [],
+}) {
+  const ids = new Map(),
+    labels = new Map();
+  const add = (entry, kind) => {
+    navigationId.parse(entry.id);
+    navigationLabel.parse(entry.label);
+    const label = normaliseNavigationLabel(entry.label);
+    if (ids.has(entry.id))
+      throw Error(
+        `Navigation identifier "${entry.id}" for ${kind} conflicts with ${ids.get(entry.id)}. Choose a unique identifier; dashboard, media-library, site-settings, media and settings are reserved.`,
+      );
+    if (labels.has(label))
+      throw Error(
+        `Navigation label "${entry.label}" for ${kind} conflicts with ${labels.get(label)}. Choose a unique label (case and whitespace are ignored).`,
+      );
+    ids.set(entry.id, kind);
+    labels.set(label, kind);
+    return { id: entry.id, label: entry.label.trim(), kind };
+  };
+  const builtins = BUILTIN_NAVIGATION.map((entry) =>
+    add(entry, "built-in module"),
+  );
+  ids.set("media", "built-in media module");
+  ids.set("settings", "built-in settings module");
+  const extra = extensions.map((entry) => add(entry, "extension"));
+  const content = Object.entries(collections).map(([id, entry]) =>
+    add({ id, label: entry.label }, "collection"),
+  );
+  const future = placeholders.map((entry) => add(entry, "placeholder"));
+  return [builtins[0], ...extra, ...content, ...builtins.slice(1), ...future];
+}
+
 const repositoryPath = z
   .string()
   .max(240)
@@ -38,10 +96,10 @@ const configSchema = z
     recoveryPrefix: z.string().min(1),
     collections: z
       .record(
-        z.string().regex(/^[a-z][a-z0-9-]*$/),
+        navigationId,
         z
           .object({
-            label: z.string().min(1),
+            label: navigationLabel,
             path: repositoryPath,
             schema,
             fields: z.array(field),
@@ -50,6 +108,8 @@ const configSchema = z
           .strict(),
       )
       .refine((value) => Object.keys(value).length > 0),
+    extensions: z.array(navigationEntry).default([]),
+    placeholders: z.array(navigationEntry).default([]),
     settings: z.object({ path: repositoryPath, schema }).strict(),
     media: z
       .object({
@@ -68,6 +128,7 @@ const configSchema = z
   .strict();
 export function defineCmsConfig(value) {
   const config = configSchema.parse(value);
+  createNavigation(config);
   const paths = [
     ...Object.values(config.collections).map((item) => item.path),
     config.settings.path,
@@ -89,6 +150,10 @@ export function defineCmsConfig(value) {
     item.fields.forEach(Object.freeze);
     Object.freeze(item.fields);
     Object.freeze(item);
+  }
+  for (const entries of [config.extensions, config.placeholders]) {
+    entries.forEach(Object.freeze);
+    Object.freeze(entries);
   }
   Object.freeze(config.collections);
   Object.freeze(config.settings);

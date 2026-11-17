@@ -76,8 +76,22 @@ const server = createServer(async (req, res) => {
         {},
         provider,
       );
-    } else if (url.pathname.endsWith("/summary"))
-      response = Response.json({ collections: [], recent: [], liveSha: null });
+    } else if (url.pathname === "/api/admin/subscribers")
+      response = Response.json({ subscribers: [] });
+    else if (url.pathname.endsWith("/summary"))
+      response = Response.json({
+        collections: [
+          { collection: "events", total: 0, drafts: 0 },
+          { collection: "fundraising", total: 0, drafts: 0 },
+        ],
+        recent: [],
+        liveSha: null,
+      });
+    else if (
+      url.pathname === "/api/admin/content/events" &&
+      req.method === "GET"
+    )
+      response = Response.json({ items: [] });
     else if (url.pathname.endsWith("/deployment"))
       response = await contentApi(
         new Request(url),
@@ -121,6 +135,58 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto(origin + "/admin/");
+  await page.locator(".cms-admin").waitFor();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Dashboard", exact: true })
+      .getAttribute("data-cms-nav"),
+    "dashboard",
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Events", exact: true })
+      .getAttribute("data-cms-nav"),
+    "events",
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Site Settings", exact: true })
+      .getAttribute("data-cms-nav"),
+    "site-settings",
+  );
+  await page
+    .getByRole("button", { name: "Manage events", exact: true })
+    .click();
+  await page.getByRole("heading", { name: "Events", exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Events", exact: true })
+      .getAttribute("aria-current"),
+    "page",
+  );
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("button", { name: "Subscribers", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Subscribers", exact: true })
+    .waitFor();
+  assert.equal(await page.locator(".subscriber-admin").count(), 1);
+  assert.equal(await page.locator(".cms-admin").count(), 1);
+  assert.equal(await page.locator(".subscriber-export-button").count(), 2);
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Subscribers", exact: true })
+      .getAttribute("aria-current"),
+    "page",
+  );
+  const exportStyle = await page
+    .locator(".subscriber-export-button")
+    .first()
+    .evaluate((element) => ({
+      weight: getComputedStyle(element).fontWeight,
+      height: element.getBoundingClientRect().height,
+    }));
+  assert.equal(exportStyle.weight, "600");
+  assert.ok(exportStyle.height >= 43);
   await page
     .getByRole("button", { name: "Site Settings", exact: true })
     .click();

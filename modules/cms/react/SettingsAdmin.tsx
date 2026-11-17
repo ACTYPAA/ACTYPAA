@@ -408,9 +408,9 @@ export default function SettingsAdmin({
   }
   return (
     <>
-      <header className="admin-heading">
+      <header className="cms-heading">
         <div>
-          <p className="admin-eyebrow">PUBLIC WEBSITE INFORMATION</p>
+          <p className="cms-eyebrow">PUBLIC WEBSITE INFORMATION</p>
           <h1>Site Settings</h1>
           <p>{settingsConfig.introduction}</p>
         </div>
@@ -568,7 +568,7 @@ export default function SettingsAdmin({
         <form
           ref={form}
           noValidate
-          className="admin-card cms-editor cms-settings"
+          className="cms-card cms-editor cms-settings"
           onSubmit={(event) => {
             event.preventDefault();
             if (validate()) setReview(true);
@@ -672,7 +672,7 @@ export default function SettingsAdmin({
               </details>
             ))}
           </fieldset>
-          <div className="admin-tools">
+          <div className="cms-tools">
             <button
               type="submit"
               disabled={busy || loading || !!recovery || !dirty || conflict}

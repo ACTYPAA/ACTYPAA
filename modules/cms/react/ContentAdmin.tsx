@@ -440,9 +440,9 @@ export default function ContentAdmin({
   }
   return (
     <>
-      <header className="admin-heading">
+      <header className="cms-heading">
         <div>
-          <p className="admin-eyebrow">WEBSITE CONTENT</p>
+          <p className="cms-eyebrow">WEBSITE CONTENT</p>
           <h1>{title}</h1>
           <p>
             Drafts stay private. Publishing starts the existing deployment
@@ -567,7 +567,7 @@ export default function ContentAdmin({
       {post ? (
         <form
           ref={form}
-          className="admin-card cms-editor"
+          className="cms-card cms-editor"
           onSubmit={(e) => {
             e.preventDefault();
             void save(false);
@@ -734,7 +734,7 @@ export default function ContentAdmin({
                 )}
               </div>
               <section
-                className="cms-preview content-prose"
+                className="cms-preview cms-prose"
                 aria-label="Live preview"
               >
                 <h2>Preview</h2>
@@ -768,7 +768,7 @@ export default function ContentAdmin({
               </section>
             </div>
           </fieldset>
-          <div className="admin-tools">
+          <div className="cms-tools">
             <button
               type="button"
               disabled={busy || conflict}
@@ -797,8 +797,8 @@ export default function ContentAdmin({
           </div>
         </form>
       ) : (
-        <section className="admin-card" aria-label={`${title} posts`}>
-          <div className="admin-tools">
+        <section className="cms-card" aria-label={`${title} posts`}>
+          <div className="cms-tools">
             <label>
               Search posts
               <input
@@ -849,7 +849,7 @@ export default function ContentAdmin({
             {loading ? "Loading posts…" : `${filtered.length} posts shown`}
           </p>
           {!loading && !error && !filtered.length && (
-            <div className="admin-empty">
+            <div className="cms-empty">
               <h2>{query ? "No matching posts" : "No posts to show"}</h2>
               <p>
                 {query
@@ -858,7 +858,7 @@ export default function ContentAdmin({
               </p>
             </div>
           )}
-          <div className="admin-table">
+          <div className="cms-table">
             <table>
               <thead>
                 <tr>

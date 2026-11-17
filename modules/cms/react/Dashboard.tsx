@@ -40,9 +40,9 @@ export default function Dashboard({
   }, []);
   return (
     <>
-      <header className="admin-heading">
+      <header className="cms-heading">
         <div>
-          <p className="admin-eyebrow">{config.dashboardEyebrow}</p>
+          <p className="cms-eyebrow">{config.dashboardEyebrow}</p>
           <h1>Dashboard</h1>
           <p>Repository content and website deployment at a glance.</p>
         </div>
@@ -56,7 +56,10 @@ export default function Dashboard({
       {error && <p role="alert">{error}</p>}
       <div className="cms-dashboard-grid">
         {(data?.collections || []).map((item) => (
-          <section key={item.collection} className="admin-card dashboard-cards">
+          <section
+            key={item.collection}
+            className="cms-card cms-dashboard-card"
+          >
             <h2>{label(item.collection)}</h2>
             {item.error ? (
               <p role="alert">{item.error}</p>
@@ -78,13 +81,13 @@ export default function Dashboard({
                 )}
               </>
             )}
-            <button onClick={() => navigate(label(item.collection))}>
+            <button onClick={() => navigate(item.collection)}>
               Manage {item.collection}
             </button>
           </section>
         ))}
       </div>
-      <section className="admin-card dashboard-cards">
+      <section className="cms-card cms-dashboard-card">
         <h2>Website revision</h2>
         <p>
           {data?.liveSha ? (
@@ -102,7 +105,7 @@ export default function Dashboard({
         </p>
       </section>
       {data?.recent[0] && <DeploymentStatus sha={data.recent[0].sha} />}
-      <section className="admin-card dashboard-cards">
+      <section className="cms-card cms-dashboard-card">
         <h2>Recent content commits</h2>
         {data?.activityError && <p role="alert">{data.activityError}</p>}
         {data?.recent.length === 0 && !data.activityError && (

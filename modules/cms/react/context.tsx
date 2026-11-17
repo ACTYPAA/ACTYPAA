@@ -71,10 +71,11 @@ export type CmsUiConfig = {
     }) => ReactNode;
   };
   extensions: {
+    id: string;
     label: string;
     render: (onDirty: (value: boolean) => void) => ReactNode;
   }[];
-  placeholders: string[];
+  placeholders: { id: string; label: string }[];
 };
 export const CmsContext = createContext<CmsUiConfig | null>(null);
 export function useCms() {

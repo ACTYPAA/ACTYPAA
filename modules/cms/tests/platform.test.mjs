@@ -442,10 +442,18 @@ test("JWT identity and audience policies are provided per host and cannot inheri
 });
 test("all module source imports stay within the module or declared packages", async () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const manifest = JSON.parse(
+    await readFile(resolve(root, "package.json"), "utf8"),
+  );
+  const declared = new Set([
+    ...Object.keys(manifest.dependencies),
+    ...Object.keys(manifest.devDependencies),
+    ...Object.keys(manifest.peerDependencies),
+  ]);
   async function visit(folder) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       const path = resolve(folder, entry.name);
-      if (entry.name === "tests") continue;
+      if (["tests", "node_modules", ".git"].includes(entry.name)) continue;
       if (entry.isDirectory()) {
         await visit(path);
         continue;
@@ -461,6 +469,15 @@ test("all module source imports stay within the module or declared packages", as
             false,
             `Escaping import in ${path}: ${match[1]}`,
           );
+        else if (!match[1].startsWith("node:")) {
+          const name = match[1].startsWith("@")
+            ? match[1].split("/").slice(0, 2).join("/")
+            : match[1].split("/")[0];
+          assert.ok(
+            declared.has(name),
+            `Undeclared package ${name} in ${path}`,
+          );
+        }
       }
       assert.doesNotMatch(source, /src\/content|src\/data|ACTYPAA|SUBSCRIBERS/);
     }

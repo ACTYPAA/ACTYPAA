@@ -37,6 +37,8 @@ export const cmsConfig = defineCmsConfig({
       ],
     },
   },
+  extensions: [{ id: "subscribers", label: "Subscribers" }],
+  placeholders: [{ id: "convention-programme", label: "Convention Programme" }],
   settings: { path: "src/data/site.json", schema: settingsSchema },
   media: { path: "public/uploads", url: "/uploads/" },
   mcp: {

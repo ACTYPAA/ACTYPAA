@@ -1,3 +1,7 @@
+import {
+  defineExtensionComponents,
+  resolveAdminExtensions,
+} from "./extension-registry";
 import { CmsAdmin, type CmsUiConfig } from "../../modules/cms/react/index";
 import SubscriberAdmin from "../components/admin/SubscriberAdmin";
 import SettingsReview from "./SettingsReview";
@@ -5,6 +9,10 @@ import { settingsSections } from "./settings-fields.js";
 import { settingsEditor } from "./settings-editor.js";
 import { cmsConfig } from "./config.js";
 import "../styles/content.css";
+const extensionComponents = defineExtensionComponents([
+  ["subscribers", SubscriberAdmin],
+]);
+
 const previews = {
   events: ({ metadata }: any) =>
     metadata.date ? (
@@ -44,8 +52,8 @@ export const adminConfig: CmsUiConfig = {
     introduction:
       "Update approved public text and links. Website structure and AA statements stay protected.",
   },
-  extensions: [{ label: "Subscribers", render: () => <SubscriberAdmin /> }],
-  placeholders: ["Convention Programme"],
+  extensions: resolveAdminExtensions(cmsConfig.extensions, extensionComponents),
+  placeholders: cmsConfig.placeholders,
 };
 export default function AdminApp() {
   return <CmsAdmin config={adminConfig} />;
