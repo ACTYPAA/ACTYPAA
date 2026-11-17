@@ -122,20 +122,15 @@ Workers Builds supplies the build SHA automatically; see [Cloudflare build confi
 
 Created:
 
-- `src/components/admin/AdminApp.tsx`: reusable navigation/shell and dashboard.
-- `src/components/admin/ContentAdmin.tsx`: shared collection list, editor and preview.
-- `src/lib/content.js`: Zod request contracts, slug generation and Markdown safety checks.
-- `worker/cms/documents.js`: YAML/frontmatter parsing and serialization.
-- `worker/cms/github.js`: JSDoc-typed `ContentProvider` interface, GitHub App provider and upstream errors.
-- `worker/cms/api.js`: shared routing, bounded request reads and validation.
-- `tests/content.test.mjs`: focused CMS/auth/provider tests.
-- `tests/cms-polish.test.mjs`: recovery, formatting, deployment, resilience, caching and summary tests.
-- `src/components/admin/api.ts`: shared browser requests and typed API errors.
-- `src/components/admin/Dashboard.tsx`: collection counts, recent content commits and website revision.
-- `src/components/admin/DeploymentStatus.tsx`: bounded, visibility-aware deployment polling.
-- `src/lib/editor.js`: testable Markdown formatting and local recovery helpers.
-- `src/pages/build-info.json.ts`: static CI revision artifact.
-- `CMS.md`: configuration and operation guide.
+- `modules/cms/react/`: shared shell, collection/settings editors, media picker/library, dashboard and deployment status.
+- `modules/cms/lib/`: Markdown/slug safety, browser image validation, local recovery and reconciliation.
+- `modules/cms/services/content.js`: shared HTTP/MCP content-save validation and publishing.
+- `modules/cms/worker/`: GitHub App provider, Markdown serialization, CMS/MCP APIs, media and settings services.
+- `src/cms/`: ACTYPAA collection/path configuration, settings field definitions, programme review UI and subscriber extension.
+- `src/lib/content.js`, `src/lib/settings.js`, `src/lib/programme.js`: host-specific schemas and convention rules.
+- `worker/cms-host.js`, `worker/settings/dependency.js`, `worker/revision.js`: platform mount, programme snapshot hook and live build revision.
+- `worker/index.js`, `src/components/admin/SubscriberAdmin.tsx`: host routing/subscriber functionality. Old CMS paths remain compatibility adapters.
+- `modules/cms/tests/`: portable synthetic-host and dependency-boundary tests; root `tests/` retains host/API/browser/build coverage.
 
 Modified: admin Astro entry point, SubscriberAdmin (navigation moved into shared shell), admin CSS, Worker dispatcher/auth verification, package manifests, `.dev.vars.example`, and README links. Existing collection fields, content files, R2 bindings and deployment configuration are preserved. An optional `imageAlt` schema field and public featured-image rendering support descriptive alt text without migrating existing posts. Public prose styling now constrains images and scrolling code blocks on small screens.
 
@@ -143,7 +138,7 @@ Initial implementation added `zod`, `yaml`, `react-markdown`, `mdast-util-from-m
 
 ## Validation and limitations
 
-Run `npm test`, `npm run check`, and `npm run build`. There are 79 focused Node tests across subscriber, initial CMS, polish and media test files. A local Worker bundle can be checked with `npx wrangler deploy --dry-run` (never run an actual deploy during testing). Tests cover existing document round trips, slug/path safety, validation, safe Markdown, create/update/delete through a test-only provider, duplicate and stale SHA conflicts, CSRF, request limits, missing configuration, upstream status mapping, real RSA-signed JWT claim enforcement and GitHub App signing/token scope using intercepted transport. Existing subscriber tests still cover registration, storage, pagination, exports and unauthorised requests. Draft-filter assertions cover both public indexes and individual routes; the static production build validates current content against Astro's authoritative schemas. An additional local build check temporarily created CMS-generated published/draft fixtures in both collections, verified schema acceptance and published routes/listings, verified drafts were absent from both routes and indexes, removed the fixtures, and rebuilt the real site.
+Run `npm test`, `npm run check`, and `npm run build`. The suite includes portable-module tests and host tests across subscribers, CMS/MCP, settings, programme boundaries, media and deployment verification. A local Worker bundle can be checked with `npx wrangler deploy --dry-run` (never run an actual deploy during testing). Tests cover existing document round trips, slug/path safety, validation, safe Markdown, create/update/delete through a test-only provider, duplicate and stale SHA conflicts, CSRF, request limits, missing configuration, upstream status mapping, real RSA-signed JWT claim enforcement and GitHub App signing/token scope using intercepted transport. Existing subscriber tests still cover registration, storage, pagination, exports and unauthorised requests. Draft-filter assertions cover both public indexes and individual routes; the static production build validates current content against Astro's authoritative schemas. An additional local build check temporarily created CMS-generated published/draft fixtures in both collections, verified schema acceptance and published routes/listings, verified drafts were absent from both routes and indexes, removed the fixtures, and rebuilt the real site.
 
 Chromium checks against the production build used browser-only intercepted API responses to verify edit, draft, publish, slug generation, preview, unsaved navigation confirmation, focus/Tab behavior, and no page overflow at 1280px and 390px. The browser check also verified Fundraising creation/deletion and the existing Subscribers empty state and export link. No production mock API exists. The polish browser pass additionally covered Dashboard statistics, listing warnings, recovery after page reload without network writes, sign-out cancellation, formatting focus, conflict copy/reload, duplicate-submission prevention, field validation, storage quota failure, Fundraising saves, and commit-specific pending/failure/live states at 1920px, 1280px and 390px. Public prose was checked on mobile with wide image and code-block fixtures. Build verification with a synthetic CI SHA confirmed the static marker, then a normal build restored the local marker to null. Actual GitHub writes and end-to-end Cloudflare Access login were **not** exercised during this work.
 
@@ -331,3 +326,16 @@ Limitations: no per-page metadata editor, arbitrary sections, general-purpose li
 `tests/reconciliation.test.mjs` covers three-way merges, explicit conflicts, nested/multiline values, interrupted saves, latest-SHA recovery, Sydney daylight-saving transitions, programme bounds, demonstration acknowledgement and atomic branch-conflict handling. The optional settings browser suite also covers public programme navigation, filtering and persistent bookmarks.
 
 `tests/programme-boundaries.test.mjs` covers opening/closing equality and violations, first/last/intermediate days, optional times, invalid/zero-duration/overnight sessions, both Sydney daylight-saving transitions, demonstration acknowledgement and API field feedback. Time-only publication regressions also retain the existing snapshot/SHA and concurrent-branch safeguards.
+
+
+## CMS/MCP module boundary (phase one)
+
+The implementation now lives under [`modules/cms/`](modules/cms/README.md), a private versioned source module. No separate repository or submodule has been created. The module imports no ACTYPAA `src/` files. Its configuration, Worker and React entrypoints and extraction plan are documented in that module README.
+
+`src/cms/config.js` supplies the collections, metadata schemas, repository directories, settings schema, media directory/URL prefix, recovery namespace and MCP description. `src/cms/admin.tsx` composes the reusable React shell with ACTYPAA branding, field definitions, metadata previews, programme review and the host-owned SubscriberAdmin. Public pages/content/SEO and all convention date utilities/data remain in the host. Existing browser recovery keys are deliberately preserved.
+
+`worker/index.js` continues routing public assets and subscriber requests and mounts the platform through `worker/cms-host.js`. Cloudflare Access policy values and GitHub repository/branch credentials remain host environment bindings. The shared verifier preserves signed claims/audience/expiry and allowlisting; the MCP audience remains separate. Subscriber-only local development policy never bypasses CMS/MCP verification. HTTP and MCP content actions share one configured publishing service/provider. Media reference scans use host collection paths, not a built-in Events/Fundraising list.
+
+Convention settings cross-document validation remains in `worker/settings/dependency.js` and `worker/settings/programme.js`. The portable settings service owns exact-path writes, optimistic file SHA checks, snapshot commits and non-forced ref updates; the host callback owns programme rules, demonstration acknowledgement and reviewed programme SHA. No programme logic or subscriber/R2 operations were moved into the platform.
+
+No new deployment variables, libraries, infrastructure, production configuration or public routes were introduced. Existing package dependencies are recorded under the module for future extraction, and the root installation continues supplying them. `npm run verify` includes the portable tests. Remaining phase-one constraints include the common Markdown metadata envelope, two-level settings groups, fixed admin/MCP mounts, shared CSS-variable contract, root dependency installation and host build of module TSX. Legacy import adapters remain to preserve tests/callers and should be reviewed before final extraction. No live GitHub writes, commits, pushes or deployments were performed for this separation.

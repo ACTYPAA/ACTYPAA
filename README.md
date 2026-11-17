@@ -46,31 +46,35 @@ The public website does not require WordPress, PHP or a relational database. Con
 ## Project layout
 
 ```text
+modules/cms/           Portable CMS/MCP source module (private; not a submodule yet)
+  lib/                 Markdown, validation primitives, recovery and reconciliation
+  react/               Shared administration shell, editors and media UI
+  services/            Shared HTTP/MCP content publishing
+  worker/              GitHub, API, media, settings and MCP implementations
+  tests/               Host-independent synthetic-host tests
 src/
-  components/
-    admin/             React administration UI
-    programme/         React convention programme
-  content/
-    events/            Event Markdown posts
-    fundraising/       Fundraising Markdown posts
-  data/                Programme and other structured data
-  lib/content.js       CMS validation and content safety
-  pages/               Astro pages and static content routes
-  content.config.ts    Astro content collection definitions
+  cms/                 ACTYPAA CMS config, editorial fields and host React extensions
+  components/admin/    Subscriber admin and compatibility adapters
+  components/programme/ ACTYPAA convention programme
+  content/             Events and Fundraising Markdown
+  data/                Site Settings and programme JSON
+  lib/                 ACTYPAA schemas, convention logic and compatibility adapters
+  pages/               Public Astro pages and admin mount
+  content.config.ts    Public Astro content collection definitions
 worker/
-  cms/
-    api.js             CMS API handlers
-    documents.js       Markdown/frontmatter handling
-    github.js          GitHub App content provider
-  index.js             Worker request handling
-public/                 Static images, icons and other assets
-tests/                  Automated tests
-CMS.md                  CMS setup and operations
-SUBSCRIBERS.md          Subscriber system setup and operations
-.dev.vars.example       Local development configuration template
+  index.js             Host routing, assets and subscriber APIs/R2 operations
+  cms-host.js          Mount portable platform with host configuration/authentication
+  settings/dependency.js ACTYPAA cross-document programme validation hook
+  revision.js          Host build-info revision loader
+  cms/, media/, settings/ Compatibility adapters; programme logic remains host-owned
+public/                Static images, icons and other assets
+tests/                 Host integration tests and browser/build regression suites
+CMS.md                 CMS setup, operations and module integration
+SUBSCRIBERS.md         Subscriber system setup and operations
+.dev.vars.example      Local development configuration template
 ```
 
-Some files and directories may change as the application develops.
+The reusable boundary and future extraction plan are documented in [modules/cms/README.md](modules/cms/README.md). The module has no imports from the host’s `src/` directory; ACTYPAA supplies its schemas, paths, branding, subscriber navigation extension and programme checks. Existing URLs, content formats and production configuration are preserved.
 
 ## Getting started
 

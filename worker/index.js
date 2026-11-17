@@ -1,11 +1,8 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-
-import { contentApi } from "./cms/api.js";
-import { mediaApi } from "./media/api.js";
-import { settingsApi } from "./settings/api.js";
-import { pluginApi } from "./cms/plugin.js";
-
-const keySets = new Map();
+import {
+  createAccessAuthorizer,
+  isAllowedEmail,
+} from "../modules/cms/security.js";
+import { createHostCms } from "./cms-host.js";
 const headers = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
@@ -15,46 +12,15 @@ const local = (url, env) =>
   env.LOCAL_ADMIN === "true" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 
+const accessAuthorise = createAccessAuthorizer();
 export async function authorised(request, env, cms = false) {
   if (!cms && local(new URL(request.url), env)) return true;
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
-  try {
-    const issuer = `https://${env.ACCESS_TEAM_DOMAIN}`;
-    if (!keySets.has(issuer))
-      keySets.set(
-        issuer,
-        createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)),
-      );
-    const token = request.headers.get("Cf-Access-Jwt-Assertion");
-    if (!token) return false;
-    return await verifyAdminToken(token, keySets.get(issuer), env, cms);
-  } catch {
-    return false;
-  }
+  return accessAuthorise(request, env, cms);
 }
-
-/** Verify claims against a trusted key source; only the configured Access JWKS is used by the request handler. */
-export async function verifyAdminToken(token, keys, env, cms = false) {
-  const { payload } = await jwtVerify(token, keys, {
-    issuer: `https://${env.ACCESS_TEAM_DOMAIN}`,
-    audience: env.ACCESS_AUD,
-    algorithms: ["RS256"],
-    requiredClaims: ["exp", "iat", "sub"],
-  });
-  if (!cms) return true;
-  return isCommitteeEmail(payload.email, env);
-}
-
-export function isCommitteeEmail(email, env) {
-  const allowed = (env.CMS_ADMIN_EMAILS || "")
-    .split(",")
-    .map((v) => v.trim().toLowerCase())
-    .filter(Boolean);
-  return (
-    typeof email === "string" &&
-    allowed.includes(email.toLowerCase())
-  );
-}
+export {
+  verifyAdminToken,
+  isAllowedEmail as isCommitteeEmail,
+} from "../modules/cms/security.js";
 
 export function csv(rows) {
   const fields = ["id", "name", "email", "subscribedAt", "source"];
@@ -190,8 +156,8 @@ export default {
       );
     }
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    if (url.pathname === "/mcp")
-      return pluginApi(request, env, authorised, isCommitteeEmail);
+    const cms = createHostCms(authorised, isAllowedEmail);
+    if (url.pathname === "/mcp") return cms.handle(request, env);
     const admin =
       path === "/admin" ||
       path.startsWith("/admin/") ||
@@ -200,29 +166,7 @@ export default {
     if (admin && !(await authorised(request, env)))
       return json({ error: "Cloudflare Access sign-in required." }, 401);
     try {
-      if (
-        path === "/api/admin/content" ||
-        path.startsWith("/api/admin/content/") ||
-        path === "/api/admin/media" ||
-        path.startsWith("/api/admin/media/") ||
-        path === "/api/admin/settings" ||
-        path.startsWith("/api/admin/settings/")
-      ) {
-        if (!(await authorised(request, env, true)))
-          return json(
-            { error: "An authorised committee identity is required." },
-            403,
-          );
-        if (
-          path === "/api/admin/settings" ||
-          path.startsWith("/api/admin/settings/")
-        )
-          return await settingsApi(request, env);
-        return path === "/api/admin/media" ||
-          path.startsWith("/api/admin/media/")
-          ? await mediaApi(request, env)
-          : await contentApi(request, env);
-      }
+      if (cms.matches(request)) return await cms.handle(request, env);
       if (path === "/api/subscribe") {
         if (request.method !== "POST")
           return new Response("Method not allowed", {

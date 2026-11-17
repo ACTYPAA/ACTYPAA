@@ -1,37 +1,6 @@
 import { z } from "zod";
-import { fromMarkdown } from "mdast-util-from-markdown";
+import { createContentModel, safeUrl } from "../../modules/cms/lib/content.js";
 export const collections = ["events", "fundraising"];
-export const slugSchema = z
-  .string()
-  .min(1)
-  .max(100)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-export const slugify = (text) =>
-  text
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 100)
-    .replace(/-$/, "");
-export function safeUrl(value) {
-  return (
-    !/[\x00-\x20\\]/.test(value) &&
-    (/^https?:\/\//i.test(value) ||
-      /^\/(?!\/)/.test(value) ||
-      /^#[\w-]+$/.test(value))
-  );
-}
-export function safeMarkdown(body) {
-  let safe = true;
-  function walk(node) {
-    if (node.type === "html" || (node.url && !safeUrl(node.url))) safe = false;
-    node.children?.forEach(walk);
-  }
-  walk(fromMarkdown(body));
-  return safe;
-}
 const text = z.string().trim().min(1).max(300);
 const date = z.union([
   z.iso.date(),
@@ -72,14 +41,16 @@ export const metadataSchemas = {
     })
     .strict(),
 };
+export {
+  slugSchema,
+  slugify,
+  safeUrl,
+  safeMarkdown,
+} from "../../modules/cms/lib/content.js";
 export function documentSchema(collection) {
-  return z
-    .object({
-      metadata: metadataSchemas[collection],
-      body: z
-        .string()
-        .max(100000)
-        .refine(safeMarkdown, "Raw HTML and unsafe links are not supported"),
-    })
-    .strict();
+  return createContentModel({
+    collections: Object.fromEntries(
+      Object.entries(metadataSchemas).map(([id, schema]) => [id, { schema }]),
+    ),
+  }).documentSchema(collection);
 }
