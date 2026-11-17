@@ -252,6 +252,11 @@ h3 {
   color: var(--color-text-white);
 }
 
+/* Hidden on desktop */
+.nav-toggle {
+  display: none;
+}
+
 /* ================================= 
               Buttons
   ================================== */
@@ -593,8 +598,71 @@ input:not([type="checkbox"]) {
 }
 
 @media (max-width: 850px) {
+  .header-inner {
+    position: relative;
+  }
+
+  .nav-toggle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .nav-toggle span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--color-heading);
+  }
+
   .site-nav {
     display: none;
+
+    position: absolute;
+    top: calc(100% + 0.75rem);
+    right: 0;
+    left: 0;
+    z-index: 100;
+
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+
+    padding: 0.75rem;
+
+    background: var(--color-background, #fff);
+    border-radius: var(--radius-lg);
+    box-shadow:
+      0 8px 24px rgb(0 0 0 / 0.08),
+      0 2px 6px rgb(0 0 0 / 0.05);
+  }
+
+  .site-nav.is-open {
+    display: flex;
+  }
+
+  .site-nav a {
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-md);
+  }
+
+  .site-nav a:hover {
+    background: var(--color-soft-grey);
+  }
+
+  .site-nav .nav-button {
+    margin-top: 0.5rem;
+    text-align: center;
   }
 
   .hero-grid,
