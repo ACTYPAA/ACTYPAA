@@ -20,10 +20,10 @@
     "test:settings:browser": "node tests/settings.browser.mjs"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.8",
+    "@astrojs/react": "^7.1.9",
     "@cf-wasm/photon": "^0.4.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "astro": "^7.4.11",
+    "astro": "^7.4.12",
     "jose": "^6.2.17",
     "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
