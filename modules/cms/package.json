@@ -1,0 +1,47 @@
+{
+  "name": "@actypaa/cms-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./worker.js",
+    "./config": "./config.js",
+    "./security": "./security.js",
+    "./react": "./react/index.ts",
+    "./styles.css": "./react/admin.css",
+    "./content": "./lib/content.js",
+    "./settings": "./lib/settings.js",
+    "./media": "./lib/media.js",
+    "./editor": "./lib/editor.js"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "tsc --project tsconfig.json",
+    "verify": "npm run check:dependencies && npm test && npm run check",
+    "verify:isolated": "node scripts/verify-isolated.mjs",
+    "check:dependencies": "node scripts/check-dependencies.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@cf-wasm/photon": "^0.4.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "jose": "^6.2.17",
+    "mdast-util-from-markdown": "^2.1.0",
+    "react-markdown": "^10.1.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

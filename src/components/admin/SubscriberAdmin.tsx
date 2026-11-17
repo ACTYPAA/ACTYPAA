@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./admin.css";
+import "./subscriber.css";
 type Subscriber = {
   id: string;
   name: string;
@@ -43,9 +44,9 @@ export default function SubscriberAdmin() {
   );
   return (
     <div className="subscriber-admin">
-      <header className="admin-heading">
+      <header className="cms-heading">
         <div>
-          <p className="admin-eyebrow">YOUR COMMUNITY</p>
+          <p className="cms-eyebrow">YOUR COMMUNITY</p>
           <h1>Subscribers</h1>
           <p>Everyone keeping in touch with ACTYPAA.</p>
         </div>
@@ -54,8 +55,8 @@ export default function SubscriberAdmin() {
           <strong>{loading ? "—" : rows.length.toLocaleString("en-AU")}</strong>
         </div>
       </header>
-      <section className="admin-card" aria-label="Subscriber directory">
-        <div className="admin-tools">
+      <section className="cms-card" aria-label="Subscriber directory">
+        <div className="cms-tools">
           <label>
             Search name or email{" "}
             <input
@@ -68,11 +69,14 @@ export default function SubscriberAdmin() {
           <button onClick={() => void load()} disabled={loading}>
             Refresh
           </button>
-          <a className="export-button" href="/api/admin/export?format=csv">
+          <a
+            className="subscriber-export-button"
+            href="/api/admin/export?format=csv"
+          >
             ↓ Export CSV
           </a>
           <a
-            className="export-button secondary"
+            className="subscriber-export-button subscriber-export-secondary"
             href="/api/admin/export?format=json"
           >
             ↓ JSON
@@ -85,7 +89,7 @@ export default function SubscriberAdmin() {
         </p>
         {error && <p role="alert">{error}</p>}
         {!loading && !error && !rows.length && (
-          <div className="admin-empty">
+          <div className="cms-empty">
             <span aria-hidden="true">✉</span>
             <h2>A little quiet, for now.</h2>
             <p>New signups will appear here when someone subscribes.</p>
@@ -93,14 +97,14 @@ export default function SubscriberAdmin() {
           </div>
         )}
         {!loading && !error && rows.length > 0 && !filtered.length && (
-          <div className="admin-empty">
+          <div className="cms-empty">
             <h2>No matches found</h2>
             <p>Try a different name or email address.</p>
             <button onClick={() => setQuery("")}>Clear search</button>
           </div>
         )}
         {!error && rows.length > 0 && (
-          <div className="admin-table">
+          <div className="cms-table">
             <table>
               <thead>
                 <tr>
@@ -131,7 +135,7 @@ export default function SubscriberAdmin() {
           </div>
         )}
       </section>
-      <p className="admin-footnote">
+      <p className="subscriber-footnote">
         <small>
           Dates use Canberra time. Exports include every subscriber, regardless
           of search.

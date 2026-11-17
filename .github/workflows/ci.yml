@@ -38,3 +38,18 @@ jobs:
 
       - name: Build production website
         run: npm run build
+
+  cms:
+    name: Verify CMS independently
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: modules/cms/package-lock.json
+      # This script installs/verifies only a temporary copy of modules/cms.
+      # No host npm install, source files or ancestor node_modules are used.
+      - run: npm run verify:isolated
+        working-directory: modules/cms
