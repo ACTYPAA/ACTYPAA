@@ -33,7 +33,16 @@
     "registrationUrl": "",
     "information": "More details, registration and programme information will be announced as planning progresses."
   },
-  "contact": { "email": "", "phone": "", "message": "" },
-  "social": { "facebook": "", "instagram": "" },
-  "footer": { "note": "" }
+  "contact": {
+    "email": "info@actypaa.org.au",
+    "phone": "",
+    "message": ""
+  },
+  "social": {
+    "facebook": "",
+    "instagram": ""
+  },
+  "footer": {
+    "note": ""
+  }
 }
