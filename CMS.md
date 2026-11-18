@@ -227,7 +227,6 @@ The maintained end-to-end media regression suite is optional and does not add Pl
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
-npm run build
 npm run test:media:browser
 ```
 
@@ -279,7 +278,7 @@ On SHA conflict or an uncertain network result, edits remain visible and saving 
 
 Overall dates, times and the unconfirmed date announcement have one source: **Site Settings → Convention information**. Homepage, convention page and programme use the same date formatter and document. Calendar dates and wall times use `Australia/Sydney`, independent of the reader's timezone. Nonexistent spring-forward times are rejected; ambiguous autumn times use the earlier occurrence.
 
-The checked-in six programme sessions are explicitly marked `demonstration: true`. They remain unchanged and the public programme labels them and their day navigation as illustrative, never confirmed convention details. Date changes that differ from demonstration sessions list affected titles/dates and require an explicit acknowledgement during review. This acknowledgement is not stored as a setting. A source maintainer must replace the fixtures and set `demonstration: false` before publishing a confirmed schedule.
+Programme documents marked `demonstration: true` contain illustrative sessions; the public programme labels them and their day navigation accordingly, never as confirmed convention details. The deterministic programme test fixture remains illustrative independently of the live schedule. Date changes that differ from demonstration sessions list affected titles/dates and require an explicit acknowledgement during review. This acknowledgement is not stored as a setting. A source maintainer must replace the fixtures and set `demonstration: false` before publishing a confirmed schedule.
 
 For an official programme, each session must fall inside the inclusive configured start/end dates (a missing end means a single day). If an opening time is set, first-day sessions cannot start before it; if a closing time is set, last-day sessions cannot finish after it. Starting exactly at opening or ending exactly at closing is allowed. Intermediate days are unrestricted by those clock times. Blank times impose no clock-time restriction. Date/time conflicts identify the affected sessions beside the relevant settings fields and during review, using readable dates and Canberra local times.
 
@@ -304,18 +303,17 @@ Added: `src/data/site.json`, build-time `src/data/site.ts`, `src/lib/settings.js
 
 ### Validation
 
-`tests/settings.test.mjs` covers the real checked-in defaults, optional/missing values, plain-text/URL/email/phone/date validation, unexpected fields, exact-path GitHub reads/writes, malformed/missing settings, request limits, SHA conflicts, rate-limit errors, verified-auth routing, local recovery, change review, settings activity and deployment ancestry integration. Existing content, subscriber, media and deployment tests remain in the default `npm test` suite (including settings reconciliation and programme date regressions).
+`tests/settings.test.mjs` covers independent settings fixtures, optional/missing values, plain-text/URL/email/phone/date validation, unexpected fields, exact-path GitHub reads/writes, malformed/missing settings, request limits, SHA conflicts, rate-limit errors, verified-auth routing, local recovery, change review, settings activity and deployment ancestry integration. Existing content, subscriber, media and deployment tests remain in the default `npm test` suite (including settings reconciliation and programme date regressions).
 
 Additional maintained integration scripts:
 
 ```sh
 npm run test:settings:build
-# With the optional Playwright setup described above:
-npm run build
+# With the optional Playwright setup described above; builds its own fixture site:
 npm run test:settings:browser
 ```
 
-The build script temporarily varies the settings and programme JSON, checks shared public rendering, optional fallbacks, protected statements and rejection of invalid settings, then restores both original documents and rebuilds the normal site in `finally`. Do not run it concurrently with manual JSON edits. The browser suite uses the real schema/API/provider with a test-only in-memory GitHub transport on an ephemeral loopback server. It covers editing, field errors, review focus, no auto-commits, local recovery after reload, sign-out cancellation, duplicate-save protection, conflict copy/reload, ancestry deployment status, storage failure, keyboard focus and 1280px/390px layouts. The browser tool is optional and is not added to production dependencies. No live GitHub writes, pushes or deployments were performed during implementation.
+The build script uses a disposable fixture checkout: it supplies deterministic settings, programme and Markdown files, checks shared public rendering, optional fallbacks, draft filtering, empty/missing collections and rejection of invalid settings, then removes that checkout. It never rewrites production content, output or caches. Browser suites also build and serve fixture checkouts rather than the current production programme. The browser suite uses the real schema/API/provider with a test-only in-memory GitHub transport on an ephemeral loopback server. It covers editing, field errors, review focus, no auto-commits, local recovery after reload, sign-out cancellation, duplicate-save protection, conflict copy/reload, ancestry deployment status, storage failure, keyboard focus and 1280px/390px layouts. The browser tool is optional and is not added to production dependencies. No live GitHub writes, pushes or deployments were performed during implementation.
 
 Limitations: no per-page metadata editor, arbitrary sections, general-purpose link list, HTML/rich-text input, draft settings branch, cross-device recovery or multi-tab merging. A manually changed schema/version may require a source migration. Programme session maintenance remains a source-code task; overall dates are controlled only through Site Settings and official session bounds are checked at publication/build time. Multiple tabs retain tab-specific recovery, but cross-device recovery is not provided. Explicit page-specific metadata and AA/legal/Tradition copy remain the responsibility of source maintainers.
 
@@ -369,3 +367,14 @@ const extensions = resolveAdminExtensions(
 ```
 
 Components receive `AdminExtensionProps`, including `onDirty(boolean)` for the existing unsaved-navigation safeguard (components without edits may ignore it). Registration and rendering remain entirely within the ACTYPAA host; adding an extension requires no reusable CMS change. This example does not introduce a Reports extension.
+
+
+### Deterministic fixtures versus production content
+
+Tests that expect exact editorial values use [`tests/fixtures/`](tests/fixtures/README.md). Markdown round trips, settings defaults/recovery, convention boundary cases and browser programme navigation no longer read mutable production examples. Changing a contact address, confirming a venue, replacing demonstration sessions or deleting a post does not change their inputs.
+
+The read-only `tests/production-content.test.mjs` validates the current checkout's settings and programme schemas, safe Markdown/frontmatter, regular-file structure and applicable cross-document schedule bounds. It makes no assertions about editorial text, particular IDs or collection counts, and accepts missing/empty collection directories. Normal Astro production builds still enforce the public collection schemas and settings/programme constraints.
+
+`npm run test:settings:build`, `npm run test:settings:browser` and `npm run test:media:browser` use temporary build checkouts seeded only with test fixtures. They do not overwrite production files and restore them later; genuine data, managed uploads, `dist/` and build caches remain separate. This also protects concurrent editing and interrupted test runs. Optional Playwright setup is unchanged; browser scripts now build their own fixture sites.
+
+A GitHub collection directory may disappear after its final Markdown document is deleted. Listing reports zero items only after a successful complete repository-tree read confirms that configured directory is absent. Missing repositories/branches, inconsistent or truncated trees, permissions errors and rate limits remain errors. Public fixture builds cover both missing directories and stale-cache removal after final deletion; no placeholder posts or `.gitkeep` files are required.

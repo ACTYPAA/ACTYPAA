@@ -1,19 +1,21 @@
-// Optional build integration test. Restores the settings document and normal build in finally.
-import { readFile, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+// Fixture builds never rewrite production documents, output or caches.
+import { createBuildWorkspace } from "./helpers/build-workspace.mjs";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-const root = fileURLToPath(new URL("..", import.meta.url)),
-  path = new URL("../src/data/site.json", import.meta.url),
-  original = await readFile(path),
-  programmePath = new URL("../src/data/programme.json", import.meta.url),
-  originalProgramme = await readFile(programmePath);
-const build = () =>
-  execFileSync("npm", ["run", "build"], { cwd: root, stdio: "pipe" });
-const html = (page) =>
-  readFile(new URL("../dist/" + page, import.meta.url), "utf8");
+const workspace = await createBuildWorkspace();
+const settingsFixture = await readFile(
+  new URL("fixtures/site.json", import.meta.url),
+);
+const programmeFixture = await readFile(
+  new URL("fixtures/programme.json", import.meta.url),
+);
+const path = "src/data/site.json",
+  programmePath = "src/data/programme.json";
+const build = () => workspace.build();
+const html = (page) => workspace.read("dist/" + page);
+const writeFile = workspace.write;
 try {
-  const value = JSON.parse(original);
+  const value = JSON.parse(settingsFixture);
   value.general.title = "ACTYPAA settings build verification";
   value.general.organisationName = "ACTYPAA service committee";
   value.general.location = "Canberra city";
@@ -66,6 +68,39 @@ try {
   );
   assert.ok(home.includes("Tradition 3"));
   assert.ok(!home.includes("/api/admin/settings"));
+  for (const collection of ["events", "fundraising"]) {
+    const listing = await html(collection + "/index.html");
+    assert.ok(listing.includes(`/${collection}/fixture-published/`));
+    assert.ok(!listing.includes(`/${collection}/fixture-draft/`));
+    await html(`${collection}/fixture-published/index.html`);
+    await assert.rejects(
+      () => html(`${collection}/fixture-draft/index.html`),
+      (error) => error.code === "ENOENT",
+    );
+    await workspace.remove(`src/content/${collection}`);
+  }
+  build(); // Rebuild with cached entries, then from a fresh store: neither may retain deleted posts.
+  for (const collection of ["events", "fundraising"]) {
+    assert.ok(
+      !(await html(collection + "/index.html")).includes("fixture-published"),
+    );
+    await assert.rejects(
+      () => html(`${collection}/fixture-published/index.html`),
+      (error) => error.code === "ENOENT",
+    );
+  }
+  await workspace.remove(".test-cache");
+  build();
+  assert.ok(
+    (await html("events/index.html")).includes(
+      "Nothing on the calendar just yet.",
+    ),
+  );
+  assert.ok(
+    (await html("fundraising/index.html")).includes(
+      "Something's in the works.",
+    ),
+  );
   value.convention.startDate = "";
   value.convention.startTime = "";
   value.convention.endDate = "";
@@ -77,8 +112,19 @@ try {
   delete value.contact;
   delete value.social;
   delete value.footer;
+  // Creating the first entry again after deletion must work without placeholders.
+  for (const collection of ["events", "fundraising"]) {
+    await writeFile(
+      `src/content/${collection}/fixture-recreated.md`,
+      await readFile(
+        new URL(`fixtures/content/${collection}.md`, import.meta.url),
+      ),
+    );
+  }
   await writeFile(path, JSON.stringify(value));
   build();
+  for (const collection of ["events", "fundraising"])
+    await html(`${collection}/fixture-recreated/index.html`);
   const unconfirmed = await html("convention/index.html"),
     blankContact = await html("contact/index.html");
   assert.ok(unconfirmed.includes("Dates to be confirmed"));
@@ -92,7 +138,7 @@ try {
   assert.ok(
     blankContact.includes("Contact details will be shared when confirmed."),
   );
-  const officialProgramme = JSON.parse(originalProgramme);
+  const officialProgramme = JSON.parse(programmeFixture);
   officialProgramme.demonstration = false;
   await writeFile(programmePath, JSON.stringify(officialProgramme));
   build();
@@ -107,24 +153,28 @@ try {
   await writeFile(path, JSON.stringify(value));
   assert.throws(
     build,
+    (error) =>
+      /Programme sessions conflict with the convention schedule/.test(
+        error.message,
+      ),
     "Out-of-range official sessions must fail the public build",
   );
-  await writeFile(programmePath, originalProgramme);
+  await writeFile(programmePath, programmeFixture);
   value.convention.startDate = "";
   value.general.title = "<script>alert(1)</script>";
   await writeFile(path, JSON.stringify(value));
   assert.throws(
     build,
+    (error) =>
+      /Use plain text without HTML or control characters/.test(error.message),
     "Malformed settings must fail a new build instead of generating unsafe pages",
   );
   console.log(
     "PASS: configured and optional settings render through Astro, shared information stays consistent, protected statements remain fixed, and invalid settings block a new build.",
   );
 } finally {
-  await writeFile(path, original);
-  await writeFile(programmePath, originalProgramme);
-  build();
+  await workspace.dispose();
   console.log(
-    "Settings document restored and normal production build rebuilt.",
+    "Disposable settings/programme build checkout removed; production source and output were never modified.",
   );
 }

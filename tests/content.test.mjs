@@ -32,14 +32,14 @@ function request(method, id = "", data, origin = "https://example.com") {
     },
   );
 }
-test("existing documents and generated YAML round trip compatibly", async () => {
-  for (const [collection, id] of [
-    ["events", "example-fundraiser"],
-    ["fundraising", "example-appeal"],
-  ]) {
+test("fixture documents and generated YAML round trip compatibly", async () => {
+  for (const collection of ["events", "fundraising"]) {
     const doc = parseContent(
       collection,
-      await readFile(`src/content/${collection}/${id}.md`, "utf8"),
+      await readFile(
+        new URL(`fixtures/content/${collection}.md`, import.meta.url),
+        "utf8",
+      ),
     );
     assert.deepEqual(
       parseContent(collection, serializeContent(collection, doc)),
