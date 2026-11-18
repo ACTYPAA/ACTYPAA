@@ -20,7 +20,7 @@ import { GitHubContentProvider, ContentError } from "../worker/cms/github.js";
 import { contentApi } from "../worker/cms/api.js";
 import worker from "../worker/index.js";
 const defaults = JSON.parse(
-  await readFile(new URL("../src/data/site.json", import.meta.url), "utf8"),
+  await readFile(new URL("fixtures/site.json", import.meta.url), "utf8"),
 );
 const sha = "a".repeat(40),
   commit = "b".repeat(40);
@@ -61,7 +61,7 @@ const encoded = (settings) => ({
   size: JSON.stringify(settings).length,
   content: base64(new TextEncoder().encode(JSON.stringify(settings))),
 });
-test("checked-in settings preserve existing branding and unconfirmed details", () => {
+test("settings fixture supports blank optional fields and unconfirmed details", () => {
   const value = settingsSchema.parse(defaults);
   assert.equal(value.general.organisationName, "ACTYPAA");
   assert.equal(value.convention.startDate, "");
@@ -476,4 +476,29 @@ test("settings recovery rejects unknown fields, corrupt identities and invalid b
     storage.setItem(SETTINGS_RECOVERY_KEY, JSON.stringify(value));
     assert.equal(readSettingsRecovery(storage), null);
   }
+});
+
+test("settings provider preserves edited contact, optional fields and confirmed convention information", async () => {
+  const value = clone();
+  value.contact.email = "office@example.test";
+  value.contact.phone = "+61 2 1234 5678";
+  value.footer.note = "An updated public message";
+  Object.assign(value.convention, {
+    startDate: "2027-11-19",
+    endDate: "2027-11-21",
+    venueName: "A confirmed venue",
+    registrationUrl: "https://example.com/register",
+  });
+  const provider = new GitHubSettingsProvider(
+    git(async (url, options) =>
+      options.method === "PUT"
+        ? Response.json({ content: { sha: commit }, commit: { sha: commit } })
+        : Response.json(encoded(value)),
+    ),
+  );
+  const current = await provider.read();
+  assert.deepEqual(current.settings, value);
+  const saved = await provider.save(current.settings, current.sha);
+  assert.deepEqual(saved.settings, value);
+  assert.equal(saved.commitSha, commit);
 });

@@ -203,3 +203,6 @@ Run `npm test`, `npm run check` and `npm run build` for normal validation; `npm 
 ## About ACTYPAA
 
 ACTYPAA stands for **ACT Young People in Alcoholics Anonymous**. The site supports communication, fellowship, service and convention planning. Content is managed by the committee and should remain consistent with the principles and Traditions of Alcoholics Anonymous.
+
+
+Automated tests use [dedicated fixtures](tests/fixtures/README.md), not editable production examples. Browser/public build tests create disposable fixture checkouts; they never rewrite genuine CMS content. The separate production-content test validates current schemas, structure and programme constraints without fixed editorial expectations, including support for empty collections.

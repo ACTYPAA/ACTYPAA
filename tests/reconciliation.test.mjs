@@ -17,11 +17,11 @@ import {
 } from "../src/lib/programme.js";
 import { validateProgramme } from "../worker/settings/programme.js";
 const original = JSON.parse(
-  await readFile(new URL("../src/data/site.json", import.meta.url)),
+  await readFile(new URL("fixtures/site.json", import.meta.url)),
 );
 const programme = programmeSchema.parse(
   JSON.parse(
-    await readFile(new URL("../src/data/programme.json", import.meta.url)),
+    await readFile(new URL("fixtures/programme.json", import.meta.url)),
   ),
 );
 const clone = () => structuredClone(original);

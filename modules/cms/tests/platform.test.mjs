@@ -484,3 +484,97 @@ test("all module source imports stay within the module or declared packages", as
   }
   await visit(root);
 });
+
+test("a deleted final entry lists as empty only when the repository tree confirms an absent directory", async () => {
+  const calls = [];
+  const provider = authenticated(
+    new GitHubContentProvider(env(), config),
+    async (url) => {
+      calls.push(url);
+      return url.includes("/contents/")
+        ? new Response("", { status: 404 })
+        : Response.json({
+            tree: [{ path: "other-content", type: "tree" }],
+            truncated: false,
+          });
+    },
+  );
+  assert.deepEqual(await provider.list("articles"), {
+    items: [],
+    warnings: [],
+  });
+  assert.equal(calls.length, 2);
+  assert.match(
+    calls[1],
+    /repos\/sample-org\/docs-site\/git\/trees\/main\?recursive=1/,
+  );
+  // Empty directories reported directly by Contents remain valid too.
+  provider.transport = async () => Response.json([]);
+  assert.deepEqual(await provider.list("articles"), {
+    items: [],
+    warnings: [],
+  });
+});
+test("missing, inaccessible, truncated and inconsistent repository responses are not hidden as empty collections", async () => {
+  const provider = authenticated(
+    new GitHubContentProvider(env(), config),
+    async () => new Response("", { status: 404 }),
+  );
+  await assert.rejects(
+    () => provider.list("articles"),
+    (error) => error.status === 404,
+  );
+  for (const tree of [
+    { truncated: true, tree: [] },
+    { tree: null },
+    { tree: [{ path: "editorial/articles", type: "tree" }] },
+    { tree: [{ path: "editorial", type: "blob" }] },
+  ]) {
+    provider.transport = async (url) =>
+      url.includes("/contents/")
+        ? new Response("", { status: 404 })
+        : Response.json(tree);
+    await assert.rejects(
+      () => provider.list("articles"),
+      (error) => [404, 503].includes(error.status),
+    );
+  }
+  for (const status of [429, 503]) {
+    provider.transport = async (url) =>
+      new Response("", { status: url.includes("/contents/") ? 404 : status });
+    await assert.rejects(
+      () => provider.list("articles"),
+      (error) => [429, 502].includes(error.status),
+    );
+  }
+});
+
+test("HTTP collection and dashboard expose a genuinely missing collection as an empty success", async () => {
+  const hostEnv = env(),
+    platform = createCmsPlatform({
+      config,
+      authorise: async () => true,
+      isAllowedEmail,
+    });
+  authenticated(platform.services(hostEnv).content, async (url) => {
+    if (url.includes("/contents/")) return new Response("", { status: 404 });
+    if (url.includes("/git/trees/"))
+      return Response.json({ tree: [], truncated: false });
+    return Response.json([]);
+  });
+  const listing = await platform.handle(
+    new Request("https://docs.example/api/admin/content/articles"),
+    hostEnv,
+  );
+  assert.equal(listing.status, 200);
+  assert.deepEqual(await listing.json(), { items: [], warnings: [] });
+  const summary = await platform.handle(
+    new Request("https://docs.example/api/admin/content/summary"),
+    hostEnv,
+  );
+  const data = await summary.json();
+  assert.equal(summary.status, 200);
+  assert.equal(data.collections[0].total, 0);
+  assert.equal(data.collections[0].drafts, 0);
+  assert.equal(data.collections[0].error, undefined);
+});

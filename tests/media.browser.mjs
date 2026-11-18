@@ -1,4 +1,5 @@
-// Optional browser regression suite. Requires a production build and Playwright installed locally.
+import { createBuiltWorkspace } from "./helpers/build-workspace.mjs";
+// Optional browser regression suite. Builds its own disposable fixture site; requires Playwright.
 let chromium;
 try {
   ({ chromium } = await import("playwright"));
@@ -16,6 +17,7 @@ import { makeDecoder } from "../worker/media/decoder.js";
 import { mediaApi } from "../worker/media/api.js";
 import { mediaFilename } from "../src/lib/media.js";
 import { ContentError } from "../worker/cms/github.js";
+const workspace = await createBuiltWorkspace();
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, ""),
   sha = "a".repeat(40),
   commit = "b".repeat(40),
@@ -148,7 +150,9 @@ const server = createServer(async (req, res) => {
     }
     const path = url.pathname;
     const data = await readFile(
-      root + "/dist" + (path.endsWith("/") ? path + "index.html" : path),
+      workspace.root +
+        "/dist" +
+        (path.endsWith("/") ? path + "index.html" : path),
     );
     res.setHeader(
       "Content-Type",
@@ -393,4 +397,5 @@ try {
 } finally {
   await browser.close();
   await new Promise((r) => server.close(r));
+  await workspace.dispose();
 }

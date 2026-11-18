@@ -236,9 +236,42 @@ export class GitHubContentProvider {
     }
   }
   async list(collection) {
-    const entries = await this.request(
-      `${await this.endpoint(collection)}?ref=${encodeURIComponent(this.env.GITHUB_BRANCH)}`,
-    );
+    let entries;
+    try {
+      entries = await this.request(
+        `${await this.endpoint(collection)}?ref=${encodeURIComponent(this.env.GITHUB_BRANCH)}`,
+      );
+    } catch (error) {
+      if (!(error instanceof ContentError) || error.status !== 404) throw error;
+      const root = `/repos/${this.env.GITHUB_OWNER}/${this.env.GITHUB_REPO}`;
+      const tree = await this.request(
+        `${root}/git/trees/${encodeURIComponent(this.env.GITHUB_BRANCH)}?recursive=1`,
+      );
+      if (
+        tree.truncated !== false ||
+        !Array.isArray(tree.tree) ||
+        tree.tree.some(
+          (entry) =>
+            typeof entry.path !== "string" ||
+            !["tree", "blob", "commit"].includes(entry.type),
+        )
+      )
+        throw new ContentError(
+          503,
+          "The content directory could not be verified. Try again later.",
+        );
+      const directory = this.path(collection);
+      if (
+        tree.tree.some(
+          (entry) =>
+            entry.path === directory ||
+            entry.path.startsWith(directory + "/") ||
+            (directory.startsWith(entry.path + "/") && entry.type !== "tree"),
+        )
+      )
+        throw error;
+      return { items: [], warnings: [] };
+    }
     if (!Array.isArray(entries) || entries.length >= 1000)
       fail(502, "Content directory is too large or invalid.");
     const rows = [];

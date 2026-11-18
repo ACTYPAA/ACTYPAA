@@ -10,7 +10,7 @@ import { sydneyInstant } from "../src/lib/convention.js";
 import { validateProgramme } from "../worker/settings/programme.js";
 import { settingsApi } from "../worker/settings/api.js";
 const settings = JSON.parse(
-  await readFile(new URL("../src/data/site.json", import.meta.url)),
+  await readFile(new URL("fixtures/site.json", import.meta.url)),
 );
 const convention = {
   startDate: "2027-11-19",

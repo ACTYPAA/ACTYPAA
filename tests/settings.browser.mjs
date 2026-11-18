@@ -1,3 +1,4 @@
+import { createBuiltWorkspace } from "./helpers/build-workspace.mjs";
 // Optional UI suite. Uses the real settings API/provider with an in-memory GitHub transport.
 let chromium;
 try {
@@ -16,8 +17,11 @@ import { GitHubSettingsProvider } from "../worker/settings/provider.js";
 import { settingsApi } from "../worker/settings/api.js";
 import { contentApi } from "../worker/cms/api.js";
 import { base64, unbase64 } from "../worker/media/provider.js";
+const workspace = await createBuiltWorkspace();
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
-let settings = JSON.parse(await readFile(root + "/src/data/site.json", "utf8")),
+let settings = JSON.parse(
+    await readFile(root + "/tests/fixtures/site.json", "utf8"),
+  ),
   sha = "a".repeat(40),
   writes = 0,
   attempts = 0,
@@ -27,7 +31,10 @@ const github = new GitHubContentProvider(
   async (url, options) => {
     if (url.includes("/compare/")) return Response.json({ status: "ahead" });
     if (url.includes("/contents/src/data/programme.json")) {
-      const data = await readFile(root + "/src/data/programme.json", "utf8");
+      const data = await readFile(
+        root + "/tests/fixtures/programme.json",
+        "utf8",
+      );
       return Response.json({
         type: "file",
         encoding: "base64",
@@ -109,7 +116,9 @@ const server = createServer(async (req, res) => {
     }
     const path = url.pathname;
     const data = await readFile(
-      root + "/dist" + (path.endsWith("/") ? path + "index.html" : path),
+      workspace.root +
+        "/dist" +
+        (path.endsWith("/") ? path + "index.html" : path),
     );
     res.setHeader(
       "Content-Type",
@@ -573,4 +582,5 @@ try {
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
+  await workspace.dispose();
 }
