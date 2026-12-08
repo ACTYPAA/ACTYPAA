@@ -11,11 +11,10 @@ binding = "ASSETS"
 run_worker_first = true
 
 [vars]
-# Set RESEND_SEGMENT_ID in the deployment environment (also for previews).
-# Secrets: RESEND_API_KEY, TURNSTILE_SECRET_KEY. No R2 binding is used.
 ACCESS_TEAM_DOMAIN = "actypaa.cloudflareaccess.com"
 ACCESS_AUD = "244254efdf5d74460f02ff5e6233307f1347c2d9bee3007f20ad807bf480d846"
 CMS_PLUGIN_ACCESS_AUD = "24b412ec57f896feed3571ed4b261c7edd49f9ff1d72cdbc608978c31b5493d0"
+PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAGkPbz-iEigHDeWU"
 GITHUB_APP_ID = "6096147"
 GITHUB_INSTALLATION_ID = "189988504"
 GITHUB_OWNER = "ACTYPAA"
