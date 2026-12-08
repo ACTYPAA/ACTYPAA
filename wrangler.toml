@@ -36,7 +36,7 @@ GITHUB_INSTALLATION_ID = "189988504"
 GITHUB_OWNER = "ACTYPAA"
 GITHUB_REPO = "ACTYPAA"
 GITHUB_BRANCH = "preview"
-CMS_ADMIN_EMAILS = "webmster@actypaa.org.au,hamishw905@outlook.com"
+CMS_ADMIN_EMAILS = "webmaster@actypaa.org.au,hamishw905@outlook.com"
 
 [[previews.r2_buckets]]
 binding = "SUBSCRIBERS"
