@@ -17,7 +17,8 @@
     "deploy": "npm run build && wrangler deploy",
     "test:media:browser": "node tests/media.browser.mjs",
     "test:settings:build": "node tests/settings.build.mjs",
-    "test:settings:browser": "node tests/settings.browser.mjs"
+    "test:settings:browser": "node tests/settings.browser.mjs",
+    "test:subscribers:browser": "node tests/subscribers.browser.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

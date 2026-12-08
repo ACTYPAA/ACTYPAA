@@ -7,6 +7,7 @@ type Subscriber = {
   email: string;
   subscribedAt: string;
   source: string;
+  status: "subscribed" | "unsubscribed";
 };
 export default function SubscriberAdmin() {
   const [rows, setRows] = useState<Subscriber[]>([]);
@@ -16,6 +17,7 @@ export default function SubscriberAdmin() {
   async function load() {
     setLoading(true);
     setError("");
+    setRows([]);
     try {
       const response = await fetch("/api/admin/subscribers", {
         cache: "no-store",
@@ -52,7 +54,13 @@ export default function SubscriberAdmin() {
         </div>
         <div className="subscriber-count">
           <span>Total subscribers</span>
-          <strong>{loading ? "—" : rows.length.toLocaleString("en-AU")}</strong>
+          <strong>
+            {loading || error
+              ? "—"
+              : rows
+                  .filter((row) => row.status === "subscribed")
+                  .length.toLocaleString("en-AU")}
+          </strong>
         </div>
       </header>
       <section className="cms-card" aria-label="Subscriber directory">
@@ -85,7 +93,7 @@ export default function SubscriberAdmin() {
         <p role="status">
           {loading
             ? "Loading…"
-            : `${filtered.length} shown · ${rows.length} total`}
+            : `${filtered.length} contacts shown · ${rows.length} segment contacts total`}
         </p>
         {error && <p role="alert">{error}</p>}
         {!loading && !error && !rows.length && (
@@ -110,7 +118,8 @@ export default function SubscriberAdmin() {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Email</th>
-                  <th scope="col">Subscribed</th>
+                  <th scope="col">Contact created</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,6 +137,11 @@ export default function SubscriberAdmin() {
                         timeZone: "Australia/Sydney",
                       })}
                     </td>
+                    <td>
+                      {row.status === "subscribed"
+                        ? "Subscribed"
+                        : "Unsubscribed"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -137,8 +151,9 @@ export default function SubscriberAdmin() {
       </section>
       <p className="subscriber-footnote">
         <small>
-          Dates use Canberra time. Exports include every subscriber, regardless
-          of search.
+          Dates show Resend contact creation in Canberra time, not original
+          consent dates. Exports include all segment contacts and their status,
+          regardless of search.
         </small>
       </p>
     </div>
