@@ -57,8 +57,13 @@ export class GitHubContentProvider {
           },
           signal: AbortSignal.timeout(10000),
         });
-      } catch {
+      } catch (error) {
         if (reading && attempt === 0) continue;
+        console.error("GitHub API network failure", {
+          method: options.method || "GET",
+          endpoint: path.split("?")[0],
+          error: error instanceof Error ? error.name : "UnknownError",
+        });
         throw new ContentError(
           502,
           reading
@@ -115,6 +120,22 @@ export class GitHubContentProvider {
         await response.body?.cancel();
         continue;
       }
+      // Keep diagnostics server-side; never log auth headers, tokens or request bodies.
+      let upstreamMessage = "Unparseable GitHub response";
+      try {
+        const body = await response.json();
+        if (typeof body?.message === "string")
+          upstreamMessage = body.message.slice(0, 500);
+      } catch {
+        // GitHub may return HTML or an empty body during an upstream failure.
+      }
+      console.error("GitHub API failure", {
+        method: options.method || "GET",
+        endpoint: path.split("?")[0],
+        status: response.status,
+        requestId: response.headers.get("x-github-request-id"),
+        message: upstreamMessage,
+      });
       fail(
         502,
         "GitHub could not complete this operation. Check repository permissions and branch rules.",
