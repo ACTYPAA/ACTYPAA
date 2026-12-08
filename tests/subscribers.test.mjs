@@ -22,11 +22,12 @@ const valid = {
   "cf-turnstile-response": "token",
 };
 const c = (extra = {}) => ({
+  object: "contact",
   id: "contact",
   email: "person@example.com",
   first_name: "Example Person",
   last_name: "",
-  created_at: "2026-01-01T00:00:00Z",
+  created_at: "2026-01-01 00:00:00.000+00",
   unsubscribed: false,
   ...extra,
 });
@@ -64,9 +65,9 @@ test("valid challenge creates normalized contact, reads status and confirms segm
   const calls = mock(t, [
     challenge,
     [404, {}],
-    [200, { id: "contact" }],
+    [201, { object: "contact", id: "contact" }],
     [200, c()],
-    [200, { id: "segment" }],
+    [200, { id: "contact" }],
   ]);
   const response = await worker.fetch(post(), env);
   assert.equal(response.status, 200);
@@ -83,7 +84,7 @@ test("existing and unsubscribed contacts get indistinguishable public responses 
   const calls = mock(t, [
     challenge,
     [200, c()],
-    [200, { id: "segment" }],
+    [200, { id: "contact" }],
     challenge,
     [200, c({ unsubscribed: true })],
   ]);
@@ -181,7 +182,7 @@ test("segment write failure is not success", async (t) => {
   assert.equal((await worker.fetch(post(), env)).status, 429);
 });
 test("native urlencoded form redirects only after confirmed operation", async (t) => {
-  mock(t, [challenge, [200, c()], [200, { id: "segment" }]]);
+  mock(t, [challenge, [200, c()], [200, { id: "contact" }]]);
   const response = await worker.fetch(
     new Request("http://localhost/api/subscribe", {
       method: "POST",
@@ -438,4 +439,279 @@ test("repeated pagination cursor and malformed contact status fail closed", asyn
     (await worker.fetch(admin("export?format=json"), env)).status,
     503,
   );
+});
+
+// Resend docs show a Segment ID in this example, but the official SDK's
+// contact-segments.spec.ts uses a Contact ID. Neither schema guarantees equality.
+for (const id of ["contact", "segment", "opaque-membership-acknowledgement"]) {
+  test(`segment acknowledgement validates its schema without assuming ID semantics: ${id}`, async (t) => {
+    const calls = mock(t, [
+      challenge,
+      [200, c({ first_name: null, last_name: null, properties: {} })],
+      [200, { id }],
+    ]);
+    assert.equal((await worker.fetch(post(), env)).status, 200);
+    assert.equal(calls.length, 3);
+    assert.equal(
+      calls[2].url,
+      "https://api.resend.com/contacts/contact/segments/segment",
+    );
+  });
+}
+test("new and already-associated contacts both accept the SDK segment response", async (t) => {
+  const calls = mock(t, [
+    challenge,
+    [404, {}],
+    [201, { object: "contact", id: "contact" }],
+    [200, c()],
+    [200, { id: "contact" }],
+    challenge,
+    [200, c()],
+    [200, { id: "contact" }],
+  ]);
+  assert.equal((await worker.fetch(post(), env)).status, 200);
+  assert.equal((await worker.fetch(post(), env)).status, 200);
+  assert.equal(
+    calls.filter(
+      (call) =>
+        call.options.method === "POST" && call.url.endsWith("/contacts"),
+    ).length,
+    1,
+  );
+  assert.equal(calls.length, 8);
+});
+test("active duplicate-create race retrieves authoritative contact and confirms membership", async (t) => {
+  const calls = mock(t, [
+    [404, {}],
+    [409, {}],
+    [200, c()],
+    [200, { id: "contact" }],
+  ]);
+  assert.equal(
+    await subscribeContact(env, valid.name, valid.email),
+    "existing",
+  );
+  assert.equal(calls.length, 4);
+});
+test("unsubscribe discovered after successful creation prevents segment writes", async (t) => {
+  const calls = mock(t, [
+    [404, {}],
+    [201, { object: "contact", id: "contact" }],
+    [200, c({ unsubscribed: true })],
+  ]);
+  assert.equal(
+    await subscribeContact(env, valid.name, valid.email),
+    "unsubscribed",
+  );
+  assert.equal(calls.length, 3);
+});
+for (const failure of [
+  [429, {}],
+  [500, {}],
+  [200, {}],
+  new DOMException("private timeout detail", "TimeoutError"),
+]) {
+  test("contact created before failed association is reused by a safe subsequent submission", async (t) => {
+    const calls = mock(t, [
+      challenge,
+      [404, {}],
+      [201, { object: "contact", id: "contact" }],
+      [200, c()],
+      failure,
+      challenge,
+      [200, c()],
+      [200, { id: "contact" }],
+    ]);
+    assert.equal(
+      (await worker.fetch(post(), env)).status,
+      Array.isArray(failure) && failure[0] === 429 ? 429 : 503,
+    );
+    assert.equal(calls.length, 5, "no automatic write retry");
+    assert.equal((await worker.fetch(post(), env)).status, 200);
+    assert.equal(calls.length, 8);
+    assert.equal(
+      calls.filter(
+        (call) =>
+          call.url.endsWith("/contacts") && call.options.method === "POST",
+      ).length,
+      1,
+    );
+  });
+}
+for (const status of [201, 409]) {
+  test(`missing post-create contact after HTTP ${status} cannot become success`, async (t) => {
+    const logs = [];
+    t.mock.method(console, "warn", (...args) => logs.push(args));
+    const calls = mock(t, [
+      [404, {}],
+      [status, { id: "contact" }],
+      [404, {}],
+    ]);
+    await assert.rejects(subscribeContact(env, valid.name, valid.email));
+    assert.equal(calls.length, 3);
+    const log = logs.find((row) => row[0] === "subscriber_response_invalid");
+    assert.equal(log[1], "retrieve_created_contact");
+    assert.equal(log[2].status, 404);
+    assert.equal(log[2].reason, "missing_after_create");
+  });
+}
+const invalidCases = [
+  ["retrieve_contact", [], {}, ["id", "email", "unsubscribed", "created_at"]],
+  ["retrieve_contact", [], c({ unsubscribed: null }), ["unsubscribed"]],
+  ["retrieve_contact", [], c({ created_at: "invalid" }), ["created_at"]],
+  ["retrieve_contact", [], c({ email: "other@example.com" }), ["email"]],
+  ["create_contact", [[404, {}]], { object: "contact" }, ["id"]],
+  [
+    "retrieve_created_contact",
+    [
+      [404, {}],
+      [201, { id: "contact", object: "contact" }],
+    ],
+    c({ unsubscribed: undefined }),
+    ["unsubscribed"],
+  ],
+  ["add_to_segment", [[200, c()]], { id: "" }, ["id"]],
+  ["add_to_segment", [[200, c()]], { id: 42 }, ["id"]],
+  ["add_to_segment", [[200, c()]], { data: { id: "contact" } }, ["id"]],
+];
+for (const [operation, prefix, data, fields] of invalidCases) {
+  test(`invalid ${operation} response identifies operation/status/fields without leaking data`, async (t) => {
+    const logs = [];
+    t.mock.method(console, "warn", (...args) => logs.push(args));
+    const privatePayload = {
+      ...data,
+      [valid.email]: env.RESEND_API_KEY,
+      name: valid.name,
+      token: valid["cf-turnstile-response"],
+      authorization: env.TURNSTILE_SECRET_KEY,
+    };
+    const calls = mock(t, [challenge, ...prefix, [200, privatePayload]]);
+    const response = await worker.fetch(post(), env);
+    assert.equal(response.status, 503);
+    assert.equal(calls.length, prefix.length + 2);
+    const diagnostic = logs.find(
+      (row) => row[0] === "subscriber_response_invalid",
+    );
+    assert.equal(diagnostic[1], operation);
+    assert.equal(diagnostic[2].status, 200);
+    assert.deepEqual(diagnostic[2].invalidFields, fields);
+    const output = JSON.stringify(logs) + (await response.text());
+    for (const secret of [
+      valid.email,
+      valid.email.toLowerCase(),
+      valid.name,
+      valid["cf-turnstile-response"],
+      env.RESEND_API_KEY,
+      env.TURNSTILE_SECRET_KEY,
+      "other@example.com",
+    ])
+      assert.ok(!output.includes(secret));
+    assert.ok(!output.includes("authorization"));
+  });
+}
+for (const data of [null, [], "unexpected", { id: "   " }]) {
+  test("non-object and blank-ID acknowledgements fail closed", async (t) => {
+    mock(t, [challenge, [200, c()], [200, data]]);
+    assert.equal((await worker.fetch(post(), env)).status, 503);
+  });
+}
+for (const operation of [
+  "retrieve_contact",
+  "create_contact",
+  "retrieve_created_contact",
+  "add_to_segment",
+]) {
+  const prefix = {
+    retrieve_contact: [],
+    create_contact: [[404, {}]],
+    retrieve_created_contact: [
+      [404, {}],
+      [201, { id: "contact" }],
+    ],
+    add_to_segment: [[200, c()]],
+  }[operation];
+  for (const failure of [
+    [401, {}],
+    [429, {}],
+    new Error("private upstream failure"),
+    new DOMException("private timeout", "TimeoutError"),
+  ]) {
+    test(`${operation} HTTP/network failure is labelled and never retried`, async (t) => {
+      const logs = [];
+      t.mock.method(console, "warn", (...args) => logs.push(args));
+      const calls = mock(t, [challenge, ...prefix, failure]);
+      const response = await worker.fetch(post(), env);
+      assert.equal(
+        response.status,
+        Array.isArray(failure) && failure[0] === 429 ? 429 : 503,
+      );
+      assert.equal(calls.length, prefix.length + 2);
+      assert.ok(
+        logs.some(
+          (row) =>
+            row[0] === "subscriber_service_failure" && row.at(-1) === operation,
+        ),
+      );
+      assert.ok(!JSON.stringify(logs).includes("private"));
+    });
+  }
+}
+for (const operation of [
+  "retrieve_contact",
+  "create_contact",
+  "retrieve_created_contact",
+  "add_to_segment",
+  "list_contacts",
+]) {
+  test(`malformed JSON gets response diagnostics for ${operation}`, async (t) => {
+    const logs = [];
+    t.mock.method(console, "warn", (...args) => logs.push(args));
+    const prefix = {
+      retrieve_contact: [],
+      create_contact: [[404, {}]],
+      retrieve_created_contact: [
+        [404, {}],
+        [201, { id: "contact" }],
+      ],
+      add_to_segment: [[200, c()]],
+      list_contacts: [],
+    }[operation];
+    mock(t, [
+      ...(operation === "list_contacts" ? [] : [challenge]),
+      ...prefix,
+      () => new Response('{"email":"private@example.com"', { status: 200 }),
+    ]);
+    const response = await worker.fetch(
+      operation === "list_contacts" ? admin("subscribers") : post(),
+      env,
+    );
+    assert.equal(response.status, 503);
+    const log = logs.find((row) => row[0] === "subscriber_response_invalid");
+    assert.equal(log[1], operation);
+    assert.equal(log[2].reason, "invalid_json");
+    assert.ok(!JSON.stringify(logs).includes("private@example.com"));
+  });
+}
+test("documented contact list timestamps and nullable names produce usable sorted exports", async (t) => {
+  mock(t, [
+    [
+      200,
+      {
+        object: "list",
+        has_more: false,
+        data: [
+          c({
+            first_name: null,
+            last_name: null,
+            created_at: "2026-10-06 23:47:56.678+00",
+          }),
+        ],
+      },
+    ],
+  ]);
+  const response = await worker.fetch(admin("subscribers"), env);
+  assert.equal(response.status, 200);
+  const row = (await response.json()).subscribers[0];
+  assert.equal(row.subscribedAt, "2026-10-06T23:47:56.678Z");
+  assert.equal(row.name, "");
 });
