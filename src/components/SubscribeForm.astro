@@ -47,6 +47,20 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   </button>
   <p role="status" class="subscribe-status" aria-live="polite"></p>
 </form>
+<script is:inline>
+  // Register before the async API can render, including without the enhancement module.
+  window.actypaaChallengeExpired = () => {
+    document.querySelectorAll(".subscribe-status").forEach((status) => {
+      status.textContent = "Security check expired. Please complete it again.";
+    });
+  };
+  window.actypaaChallengeError = () => {
+    document.querySelectorAll(".subscribe-status").forEach((status) => {
+      status.textContent =
+        "Security check unavailable. Please reload and try again.";
+    });
+  };
+</script>
 <script
   is:inline
   src="https://challenges.cloudflare.com/turnstile/v0/api.js"
@@ -57,20 +71,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   type Turnstile = { reset: (element: HTMLElement) => void };
   const browser = window as typeof window & {
     turnstile?: Turnstile;
-    actypaaChallengeExpired?: () => void;
-    actypaaChallengeError?: () => void;
   };
   const forms = document.querySelectorAll<HTMLFormElement>(".subscribe-form");
   const message =
     "Thanks. Your request has been processed. Existing email preferences are respected.";
-  const feedback = (text: string) =>
-    forms.forEach((form) => {
-      form.querySelector<HTMLElement>(".subscribe-status")!.textContent = text;
-    });
-  browser.actypaaChallengeExpired = () =>
-    feedback("Security check expired. Please complete it again.");
-  browser.actypaaChallengeError = () =>
-    feedback("Security check unavailable. Please reload and try again.");
   forms.forEach((form) => {
     const status = form.querySelector<HTMLElement>(".subscribe-status")!;
     const button = form.querySelector<HTMLButtonElement>(

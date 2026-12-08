@@ -53,6 +53,9 @@ try {
       contentType: "application/javascript",
       body: `
     function render() {
+      if (typeof window.actypaaChallengeExpired !== 'function' || typeof window.actypaaChallengeError !== 'function') {
+        throw new Error('Turnstile callbacks must exist before widget rendering');
+      }
       document.querySelectorAll('.cf-turnstile').forEach(widget => {
         const token = document.createElement('input');
         token.type = 'hidden'; token.name = 'cf-turnstile-response'; token.value = 'mock-token';
@@ -188,6 +191,11 @@ try {
   // Enhancement unavailable, widget script still runs: browser submits the native form.
   await page.goto(origin + "/subscribe/?native=1");
   await page.waitForFunction(() => !!window.turnstile);
+  await page.evaluate(() => window.actypaaChallengeExpired());
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Security check expired" })
+    .waitFor();
   await fill();
   let nativeBody;
   await page.route("**/api/subscribe", async (route) => {
