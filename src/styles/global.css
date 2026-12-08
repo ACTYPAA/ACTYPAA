@@ -544,7 +544,7 @@ input:not([type="checkbox"]) {
   font-weight: 400;
 }
 
-#subscribe-status {
+.subscribe-status {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text);
@@ -738,7 +738,7 @@ input:not([type="checkbox"]) {
   }
 
   .consent,
-  #subscribe-status {
+  .subscribe-status {
     grid-column: 1;
   }
 }

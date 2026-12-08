@@ -19,7 +19,7 @@ The project is designed to provide a straightforward experience for visitors and
 ### Administration
 
 - Unified React admin dashboard at `/admin/`
-- Subscriber listing, search and CSV/JSON exports, backed by Cloudflare R2
+- Subscriber listing, search and CSV/JSON exports, backed by Resend Contacts
 - Custom Events and Fundraising CMS with post creation, editing, drafts, publishing and deletion
 - Markdown editor with preview, metadata fields and generated URL slugs
 - GitHub-backed content publishing with file SHA conflict detection
@@ -35,7 +35,7 @@ The Media Library supports uploading, previewing, describing and selecting artwo
 | Interactive interfaces    | React and TypeScript                                     |
 | Content                   | Markdown, Astro content collections and JSON             |
 | Hosting and APIs          | Cloudflare Workers and static assets                     |
-| Subscriber storage        | Cloudflare R2 (JSON objects)                             |
+| Subscriber storage        | Resend Contacts API and Segments                         |
 | Editorial source of truth | GitHub repository                                        |
 | CMS publishing            | Cloudflare Worker + GitHub App + GitHub Contents API     |
 | Access control            | Cloudflare Access with additional server-side CMS checks |
@@ -62,7 +62,7 @@ src/
   pages/               Public Astro pages and admin mount
   content.config.ts    Public Astro content collection definitions
 worker/
-  index.js             Host routing, assets and subscriber APIs/R2 operations
+  index.js             Host routing, assets and subscriber APIs (Resend / Turnstile)
   cms-host.js          Mount portable platform with host configuration/authentication
   settings/dependency.js ACTYPAA cross-document programme validation hook
   revision.js          Host build-info revision loader
@@ -129,7 +129,7 @@ The programme currently uses structured JSON with a React interface. Programme e
 
 ## Cloudflare and GitHub configuration
 
-The deployed system combines Cloudflare Workers, an R2 bucket binding, Cloudflare Access and a GitHub App. **Never commit real credentials, private keys or `.dev.vars` files.**
+The deployed system combines Cloudflare Workers, Resend Contacts, Cloudflare Turnstile, Cloudflare Access and a GitHub App. **Never commit real credentials, private keys or `.dev.vars` files.**
 
 The CMS requires the following Worker configuration:
 
@@ -151,7 +151,7 @@ The Access application must cover `/admin`, `/admin/*`, `/api/admin` and `/api/a
 
 For the complete GitHub App setup, security model, API contracts, troubleshooting and deployment verification, see **[CMS.md](CMS.md)**.
 
-For R2 bindings, subscriber signup and export behaviour, see **[SUBSCRIBERS.md](SUBSCRIBERS.md)**.
+For Turnstile and Resend configuration, R2 migration, subscriber signup and export behaviour, see **[SUBSCRIBERS.md](SUBSCRIBERS.md)**.
 
 ## Security and privacy
 
@@ -160,7 +160,7 @@ For R2 bindings, subscriber signup and export behaviour, see **[SUBSCRIBERS.md](
 - GitHub App credentials remain server-side; installation tokens are never sent to the browser.
 - Content operations are restricted to the supported collections and validated filenames.
 - The CMS uses validation, Markdown safety checks and GitHub SHA checks to prevent unsafe content writes and inadvertent overwrites.
-- Subscriber names and email addresses are personal information. R2 storage, exports and administrative access should remain private and limited to authorised committee members.
+- Subscriber names and email addresses are personal information. Resend records, legacy R2 backups, exports and administrative access should remain private and limited to authorised committee members.
 - Avoid uploading or publishing identifying information about AA members without appropriate permission and consideration of anonymity.
 
 ## Deployment
@@ -196,13 +196,12 @@ Run `npm test`, `npm run check` and `npm run build` for normal validation; `npm 
 ## Further documentation
 
 - [CMS.md](CMS.md): Custom React CMS, GitHub App setup, API and security
-- [SUBSCRIBERS.md](SUBSCRIBERS.md): Signup, R2 storage and subscriber administration
+- [SUBSCRIBERS.md](SUBSCRIBERS.md): Signup, Turnstile, Resend, R2 migration and subscriber administration
 - [Astro documentation](https://docs.astro.build/)
 - [Cloudflare Workers documentation](https://developers.cloudflare.com/workers/)
 
 ## About ACTYPAA
 
 ACTYPAA stands for **ACT Young People in Alcoholics Anonymous**. The site supports communication, fellowship, service and convention planning. Content is managed by the committee and should remain consistent with the principles and Traditions of Alcoholics Anonymous.
-
 
 Automated tests use [dedicated fixtures](tests/fixtures/README.md), not editable production examples. Browser/public build tests create disposable fixture checkouts; they never rewrite genuine CMS content. The separate production-content test validates current schemas, structure and programme constraints without fixed editorial expectations, including support for empty collections.

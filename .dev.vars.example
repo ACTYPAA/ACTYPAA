@@ -17,3 +17,8 @@ LOCAL_ADMIN = "true"
 # GITHUB_DEPLOYMENT_CHECK = "Cloudflare production check name"
 # SITE_COMMIT_SHA is a BUILD environment variable for non-Cloudflare CI only.
 # Workers Builds supplies WORKERS_CI_COMMIT_SHA automatically.
+
+# Server-only subscription credentials; never put these in PUBLIC_ variables.
+RESEND_API_KEY = ""
+RESEND_SEGMENT_ID = ""
+TURNSTILE_SECRET_KEY = ""

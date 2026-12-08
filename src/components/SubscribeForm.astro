@@ -1,4 +1,8 @@
-<form action="/api/subscribe" method="post" id="subscribe-form">
+---
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+---
+
+<form action="/api/subscribe" method="post" class="subscribe-form">
   <label>
     Your name <input name="name" autocomplete="name" required maxlength="120" />
   </label>
@@ -21,38 +25,109 @@
     <input name="consent" type="checkbox" required /> I agree to receive ACTYPAA
     email updates.
   </label>
-  <button class="button button-primary" type="submit">
+  {siteKey ? (
+    <div
+      class="cf-turnstile"
+      tabindex="-1"
+      data-sitekey={siteKey}
+      data-action="subscribe"
+      data-size="flexible"
+      data-theme="auto"
+      data-expired-callback="actypaaChallengeExpired"
+      data-error-callback="actypaaChallengeError"
+    ></div>
+  ) : (
+    <p role="alert">Subscriptions are temporarily unavailable.</p>
+  )}
+  <noscript>
+    <p>Please enable JavaScript to complete the security check.</p>
+  </noscript>
+  <button disabled={!siteKey} class="button button-primary" type="submit">
     Subscribe
   </button>
-  <p role="status" id="subscribe-status" aria-live="polite"></p>
+  <p role="status" class="subscribe-status" aria-live="polite"></p>
 </form>
+<script
+  is:inline
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+  async
+  defer
+></script>
 <script>
-  const form = document.querySelector<HTMLFormElement>("#subscribe-form");
-  const status = document.querySelector<HTMLElement>("#subscribe-status");
-  if (new URLSearchParams(location.search).get("success") === "1" && status)
-    status.textContent = "Thanks — you’re subscribed.";
-  form?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = form.querySelector("button")!;
-    button.disabled = true;
-    status!.textContent = "Submitting…";
-    try {
-      const response = await fetch(form.action, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: new URLSearchParams(
-          new FormData(form) as unknown as Record<string, string>,
-        ),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to subscribe.");
-      form.reset();
-      status!.textContent = "Thanks — you’re subscribed.";
-    } catch (error) {
-      status!.textContent =
-        error instanceof Error ? error.message : "Please try again later.";
-    } finally {
-      button.disabled = false;
-    }
+  type Turnstile = { reset: (element: HTMLElement) => void };
+  const browser = window as typeof window & {
+    turnstile?: Turnstile;
+    actypaaChallengeExpired?: () => void;
+    actypaaChallengeError?: () => void;
+  };
+  const forms = document.querySelectorAll<HTMLFormElement>(".subscribe-form");
+  const message =
+    "Thanks. Your request has been processed. Existing email preferences are respected.";
+  const feedback = (text: string) =>
+    forms.forEach((form) => {
+      form.querySelector<HTMLElement>(".subscribe-status")!.textContent = text;
+    });
+  browser.actypaaChallengeExpired = () =>
+    feedback("Security check expired. Please complete it again.");
+  browser.actypaaChallengeError = () =>
+    feedback("Security check unavailable. Please reload and try again.");
+  forms.forEach((form) => {
+    const status = form.querySelector<HTMLElement>(".subscribe-status")!;
+    const button = form.querySelector<HTMLButtonElement>(
+      'button[type="submit"]',
+    )!;
+    const widget = form.querySelector<HTMLElement>(".cf-turnstile");
+    if (new URLSearchParams(location.search).get("success") === "1")
+      status.textContent = message;
+    let pending = false;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (pending || !widget) return;
+      const body = new URLSearchParams(
+        new FormData(form) as unknown as Record<string, string>,
+      );
+      if (!body.get("cf-turnstile-response")) {
+        status.textContent =
+          "Please complete the security check before subscribing.";
+        widget.focus();
+        return;
+      }
+      pending = true;
+      button.disabled = true;
+      form.setAttribute("aria-busy", "true");
+      status.textContent = "Submitting…";
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body,
+          signal: AbortSignal.timeout(45000),
+        });
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(
+            data.error || "Unable to subscribe. Please try again later.",
+          );
+        form.reset();
+        status.textContent = data.message || message;
+      } catch (error) {
+        status.textContent =
+          error instanceof Error && error.name === "Error"
+            ? error.message
+            : "Unable to confirm your request. Please try again later.";
+      } finally {
+        browser.turnstile?.reset(widget);
+        pending = false;
+        button.disabled = false;
+        form.removeAttribute("aria-busy");
+      }
+    });
   });
 </script>
+<style>
+  .cf-turnstile {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+</style>
