@@ -1,4 +1,11 @@
 import {
+  listSubscribers,
+  subscribeContact,
+  verifyChallenge,
+  requireResend,
+  SubscriberError,
+} from "./subscribers.js";
+import {
   createAccessAuthorizer,
   isAllowedEmail,
 } from "../modules/cms/security.js";
@@ -23,7 +30,7 @@ export {
 } from "../modules/cms/security.js";
 
 export function csv(rows) {
-  const fields = ["id", "name", "email", "subscribedAt", "source"];
+  const fields = ["id", "name", "email", "subscribedAt", "source", "status"];
   const cell = (value) => {
     let text = String(value ?? "");
     if (/^[\s]*[=+@-]/.test(text) || /^[\t\r\n]/.test(text)) text = `'${text}`;
@@ -79,12 +86,14 @@ async function subscribe(request, env) {
     return json({ error: "Invalid submission." }, 400);
   if (data.website) return json({ ok: true });
   const name = typeof data.name === "string" ? data.name.trim() : "";
-  const email = typeof data.email === "string" ? data.email.trim() : "";
+  const email =
+    typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
   if (
     !name ||
     name.length > 120 ||
     /[\r\n\x00-\x1f]/.test(name) ||
     email.length > 254 ||
+    /[\x00-\x1f\x7f]/.test(email) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     ![true, "on"].includes(data.consent)
   ) {
@@ -93,49 +102,20 @@ async function subscribe(request, env) {
       400,
     );
   }
-  if (!env.SUBSCRIBERS)
-    return json({ error: "Subscriptions are not configured yet." }, 503);
-  const id = crypto.randomUUID();
-  const record = {
-    id,
-    name,
-    email,
-    subscribedAt: new Date().toISOString(),
-    source: "website",
-  };
-  await env.SUBSCRIBERS.put(`subscribers/${id}.json`, JSON.stringify(record), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  requireResend(env);
+  if (!(await verifyChallenge(request, env, data["cf-turnstile-response"])))
+    return json({ error: "Please complete the security check again." }, 400);
+  await subscribeContact(env, name, email);
   if (request.headers.get("Accept")?.includes("application/json"))
-    return json({ ok: true });
+    return json({
+      ok: true,
+      message:
+        "Thanks. Your request has been processed. Existing email preferences are respected.",
+    });
   return new Response(null, {
     status: 303,
     headers: { ...headers, Location: "/subscribe/?success=1" },
   });
-}
-
-async function listAll(bucket) {
-  const records = [];
-  let cursor;
-  do {
-    const page = await bucket.list({
-      prefix: "subscribers/",
-      cursor,
-      limit: 100,
-    });
-    // Bounded concurrency keeps object reads within Worker resource limits.
-    for (let i = 0; i < page.objects.length; i += 10) {
-      const batch = await Promise.all(
-        page.objects.slice(i, i + 10).map(async ({ key }) => {
-          const object = await bucket.get(key);
-          return object ? object.json() : null;
-        }),
-      );
-      records.push(...batch.filter(Boolean));
-    }
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  return records.sort((a, b) => b.subscribedAt.localeCompare(a.subscribedAt));
 }
 
 export default {
@@ -183,12 +163,10 @@ export default {
           });
         if (!["/api/admin/subscribers", "/api/admin/export"].includes(path))
           return json({ error: "Not found." }, 404);
-        if (!env.SUBSCRIBERS)
-          return json({ error: "Subscriber storage is not configured." }, 503);
         const format = url.searchParams.get("format") || "json";
         if (path.endsWith("/export") && !["json", "csv"].includes(format))
           return json({ error: "Use csv or json." }, 400);
-        const records = await listAll(env.SUBSCRIBERS);
+        const records = await listSubscribers(env);
         if (path.endsWith("/subscribers"))
           return json({ subscribers: records });
         return new Response(
@@ -212,7 +190,9 @@ export default {
         protectedResponse.headers.set(key, value);
       protectedResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
       return protectedResponse;
-    } catch {
+    } catch (error) {
+      if (error instanceof SubscriberError)
+        return json({ error: error.message }, error.status);
       return json(
         { error: "Something went wrong. Please try again later." },
         500,

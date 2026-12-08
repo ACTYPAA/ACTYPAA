@@ -103,8 +103,13 @@ export async function createBuildWorkspace() {
     build: () => {
       try {
         return execFileSync(
-          "npm",
-          ["run", "build", "--", "--config", "astro.fixture.config.mjs"],
+          process.execPath,
+          [
+            join(root, "node_modules/astro/bin/astro.mjs"),
+            "build",
+            "--config",
+            "astro.fixture.config.mjs",
+          ],
           {
             cwd: root,
             stdio: "pipe",
