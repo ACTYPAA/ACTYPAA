@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /api/
+Disallow: /mcp
+Disallow: /cdn-cgi/
+
+Sitemap: https://actypaa.org.au/sitemap-index.xml
