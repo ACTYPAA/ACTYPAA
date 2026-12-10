@@ -16,6 +16,19 @@ const { title = site.general.title, description = site.general.description } =
     <meta name="description" content={description} />
 
     <title>{title}</title>
+
+    <!-- Google tag (gtag.js) -->
+    <script
+      is:inline
+      async
+      src="https://www.googletagmanager.com/gtm.js?id=G-02VNYE7L3F"
+    ></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-02VNYE7L3F');
+    </script>
   </head>
 
   <body>
