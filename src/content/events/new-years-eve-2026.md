@@ -4,7 +4,7 @@ description: Celebrate New Year’s Eve with ACTYPAA in Canberra, with an
   afternoon at Telopea Park, a bake sale, the Spiritual Concepts AA meeting and
   the 9 pm fireworks.
 published: 2026-12-11
-draft: true
+draft: false
 date: 2026-12-31T15:30:00+11:00
 location: Telopea Park and Wesley Uniting Church, Canberra ACT
 ---
