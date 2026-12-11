@@ -1,5 +1,7 @@
+import { canvasWebp } from "../lib/image-encoding.js";
 import {
   mediaFilename,
+  webpInfo,
   sourceInfo,
   boundedDimensions,
   MAX_SOURCE_BYTES,
@@ -147,6 +149,9 @@ export async function optimiseImage(file: File) {
       "The browser could not decode this image. Try exporting it as JPEG, PNG or WebP.",
     );
   }
+  let canvas: HTMLCanvasElement | undefined;
+  let width = bitmap.width,
+    height = bitmap.height;
   try {
     boundedDimensions(bitmap.width, bitmap.height, 8192, 24_000_000);
     let scale = Math.min(
@@ -155,23 +160,43 @@ export async function optimiseImage(file: File) {
       MAX_MEDIA_SIDE / bitmap.height,
     );
     let blob: Blob | null = null;
-    const canvas = document.createElement("canvas");
-    for (let attempt = 0; attempt < 5; attempt++) {
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    if (
+      info.type === "image/webp" &&
+      bytes.length <= MAX_MEDIA_BYTES &&
+      bitmap.width <= MAX_MEDIA_SIDE &&
+      bitmap.height <= MAX_MEDIA_SIDE
+    ) {
+      const parsed = webpInfo(bytes);
+      // Only reuse already-sanitized pixels with no metadata/orientation transformation.
+      if (
+        parsed.width === bitmap.width &&
+        parsed.height === bitmap.height &&
+        parsed.clean.length === bytes.length &&
+        parsed.clean.every(
+          (value: number, index: number) => value === bytes[index],
+        )
+      ) {
+        blob = new Blob([parsed.clean], { type: "image/webp" });
+      }
+    }
+    for (let attempt = 0; !blob && attempt < 5; attempt++) {
+      canvas ??= document.createElement("canvas");
+      width = canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      height = canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const context = canvas.getContext("2d", { alpha: true });
       if (!context)
-        throw Error("Image optimisation is unavailable in this browser.");
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", attempt === 0 ? 0.82 : 0.74),
-      );
-      if (!blob || blob.type !== "image/webp")
         throw Error(
-          "This browser cannot export WebP. Please use a current browser.",
+          "Image optimisation is unavailable. Reload the page or try a smaller image.",
         );
-      if (blob.size <= MAX_MEDIA_BYTES) break;
-      scale *= 0.8;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const encoded: Blob = await canvasWebp(
+        canvas,
+        context,
+        attempt === 0 ? 0.82 : 0.74,
+        () => import("./webp-encoder"),
+      );
+      if (encoded.size <= MAX_MEDIA_BYTES) blob = encoded;
+      else scale *= 0.8;
     }
     if (!blob || blob.size > MAX_MEDIA_BYTES)
       throw Error(
@@ -191,12 +216,16 @@ export async function optimiseImage(file: File) {
       filename: mediaFilename(file.name, uploadId),
       blob,
       content,
-      width: canvas.width,
-      height: canvas.height,
+      width,
+      height,
       size: blob.size,
     };
   } finally {
     bitmap.close();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 }
 export function mediaPreview(url: string, prefix: string) {
