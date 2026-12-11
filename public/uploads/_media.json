@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "items": {}
+  "items": {
+    "7fcdc04d-944c-49cf-a243-2ba65643a1a0-f062334a-3d90-4910-92a4-7e7e0937bcb7.webp": {
+      "alt": "",
+      "width": 1199,
+      "height": 1312,
+      "bytes": 214528,
+      "mime": "image/webp",
+      "uploadedAt": "2026-12-11T11:33:34.037Z"
+    }
+  }
 }
