@@ -97,7 +97,7 @@ Access bindings remain `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `CMS_ADMIN_EMAILS`; M
 
 ## Independent installation and dependency ownership
 
-The package has its own **`package-lock.json`**, with the existing host-locked versions preserved. Runtime dependencies belong in `dependencies`; React/ReactDOM are peers supplied by consumers and also development dependencies for standalone verification. TypeScript and React types are development dependencies. No new runtime library or version upgrade was introduced. The independent lock contains no Astro, host source paths, workspaces or local package links.
+The package has its own **`package-lock.json`**, with the existing host-locked versions preserved. Runtime dependencies belong in `dependencies`; React/ReactDOM are peers supplied by consumers and also development dependencies for standalone verification. TypeScript and React types are development dependencies. The media compatibility update additionally declares `@jsquash/webp@1.5.0` for a lazy browser encoder fallback; it is not imported by the Worker. The independent lock contains no Astro, host source paths, workspaces or local package links.
 
 From an independent checkout of this directory:
 
@@ -141,3 +141,10 @@ Future extraction should:
 5. Install its declared dependencies/React peers with the host build, include the module in TypeScript checks, and run portable tests plus each host's full integration/build/Worker bundle checks before upgrading the pinned revision.
 
 Remaining coupling is intentional: the GitHub/Cloudflare deployment model, current content envelope, two-level settings editor, fixed API mount URLs, shared CSS-variable names and source compilation. ACTYPAA's old `worker/{cms,media,settings}` and `src/components/admin` imports remain thin host adapters for current tests/callers; new integrations should use the module entrypoints. Dependency locking/CI, CSS namespacing and navigation integrity are now implemented. No repository, submodule, remote, deployment or production configuration was created or changed. Remaining extraction decisions include package/repository ownership, release/versioning policy, migration of legacy host import adapters, a standalone browser/Worker harness, and pinning/updating the authorised future submodule revision.
+
+
+### Browser image encoder
+
+`react/media-client.ts` prefers native WebP and lazily imports `react/webp-encoder.ts` when canvas returns PNG/null or cannot encode. `@jsquash/webp` owns the Wasm codec; `wasm-feature-detect` is its transitive dependency. Both package lockfiles track this addition without upgrading existing entries. Consumers must bundle the `*.wasm?url` imports as same-origin static assets (Vite/Astro do so), serve Wasm with `application/wasm`, and retain the existing input/output limits and independent server validation. No encoder or browser code is added to the Worker graph.
+
+A restrictive admin CSP needs the narrow `wasm-unsafe-eval` permission for compilation, alongside existing module/asset and inline-bootstrap allowances; JavaScript `unsafe-eval`, a CDN and cross-origin isolation are unnecessary. The module does not modify CSP headers. Codec initialization is cached, failed initialization can retry, and compatible clean WebP input avoids another encode. See host `CMS.md` for limits and browser regression coverage.
