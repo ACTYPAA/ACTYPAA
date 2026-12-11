@@ -3,6 +3,7 @@ title: ACTYPAA New Year’s Eve 2026
 description: Celebrate New Year’s Eve with ACTYPAA in Canberra, with an
   afternoon at Telopea Park, a bake sale, the Spiritual Concepts AA meeting and
   the 9 pm fireworks.
+image: /uploads/7fcdc04d-944c-49cf-a243-2ba65643a1a0-f062334a-3d90-4910-92a4-7e7e0937bcb7.webp
 published: 2026-12-11
 draft: false
 date: 2026-12-31T15:30:00+11:00
