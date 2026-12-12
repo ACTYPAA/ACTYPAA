@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site } from "../data/site";
+---
+
+<BaseLayout
+  title="Get Involved | ACTYPAA"
+  description="Find out how to get in touch about ACTYPAA fellowship, outreach and convention service in Canberra."
+>
+  <section class="section">
+    <div class="container narrow">
+      <h1>Get involved with {site.general.organisationName}</h1>
+      <p class="section-intro">{site.homepage.involvedText}</p>
+      <p>
+        <a href="/contact/">Contact ACTYPAA about getting involved</a> or
+        <a href="/subscribe/">subscribe for announcements</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

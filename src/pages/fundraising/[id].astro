@@ -21,6 +21,9 @@ const { Content } = await render(post);
 <BaseLayout
   title={`${post.data.title} | ACTYPAA`}
   description={post.data.description}
+  image={post.data.image}
+  imageAlt={post.data.imageAlt}
+  type="article"
 >
   <article class="section content-article">
     <div class="container narrow">

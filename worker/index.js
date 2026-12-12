@@ -9,6 +9,7 @@ import {
   createAccessAuthorizer,
   isAllowedEmail,
 } from "../modules/cms/security.js";
+import { siteOrigin } from "../src/data/site-identity.mjs";
 import { createHostCms } from "./cms-host.js";
 const headers = {
   "Cache-Control": "no-store",
@@ -184,10 +185,15 @@ export default {
         );
       }
       const response = await env.ASSETS.fetch(request);
-      if (!admin) return response;
+      const previewHtml =
+        url.origin !== siteOrigin &&
+        response.headers.get("Content-Type")?.includes("text/html");
+      if (!admin && !previewHtml) return response;
       const protectedResponse = new Response(response.body, response);
-      for (const [key, value] of Object.entries(headers))
-        protectedResponse.headers.set(key, value);
+      if (admin) {
+        for (const [key, value] of Object.entries(headers))
+          protectedResponse.headers.set(key, value);
+      }
       protectedResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
       return protectedResponse;
     } catch (error) {

@@ -4,7 +4,13 @@ import SocialLinks from "../components/SocialLinks.astro";
 import { site } from "../data/site";
 ---
 
-<BaseLayout title={`Contact ${site.general.organisationName} | ACTYPAA`}>
+<BaseLayout
+  title="Contact | ACTYPAA"
+  description={
+    site.contact.message ||
+    "Get in touch with ACTYPAA in Canberra about events, convention updates and AA service opportunities."
+  }
+>
   <section class="section">
     <div class="container narrow">
       <p class="eyebrow">Get in touch</p>

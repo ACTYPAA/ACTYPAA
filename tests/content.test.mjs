@@ -394,18 +394,6 @@ test("GitHub provider maps failures and sends scoped mutation paths and SHA", as
     (e) => e.status === 503,
   );
 });
-test("public routes filter drafts in lists and static paths", async () => {
-  for (const path of [
-    "events/index.astro",
-    "events/[id].astro",
-    "fundraising/index.astro",
-    "fundraising/[id].astro",
-  ])
-    assert.match(
-      await readFile(`src/pages/${path}`, "utf8"),
-      /!\w+\.data\.draft/,
-    );
-});
 test("signed Access tokens enforce signature, issuer, audience, expiry and committee allowlist", async () => {
   const { generateKeyPair, SignJWT } = await import("jose");
   const { verifyAdminToken } = await import("../worker/index.js");

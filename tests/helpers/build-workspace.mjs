@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { stripVTControlCharacters } from "node:util";
 import { cmsConfig } from "../../src/cms/config.js";
 const source = fileURLToPath(new URL("../..", import.meta.url));
 export async function createBuildWorkspace() {
@@ -107,11 +108,20 @@ export async function createBuildWorkspace() {
     dispose,
     read: (path) => readFile(location(path), "utf8"),
     remove: (path) => rm(location(path), { recursive: true, force: true }),
-    build: () => {
+    build: ({ now } = {}) => {
       try {
         return execFileSync(
           process.execPath,
           [
+            ...(now === undefined
+              ? []
+              : [
+                  "--import",
+                  "data:text/javascript," +
+                    encodeURIComponent(
+                      `Date.now = () => ${JSON.stringify(now)};`,
+                    ),
+                ]),
             join(root, "node_modules/astro/bin/astro.mjs"),
             "build",
             "--config",
@@ -124,10 +134,11 @@ export async function createBuildWorkspace() {
           },
         ).toString();
       } catch (error) {
-        throw new Error(
-          `Fixture build failed:\n${error.stdout?.toString() || ""}\n${error.stderr?.toString() || ""}`,
-          { cause: error },
-        );
+        const stdout = stripVTControlCharacters(error.stdout?.toString() || "");
+        const stderr = stripVTControlCharacters(error.stderr?.toString() || "");
+        throw new Error(`Fixture build failed:\n${stdout}\n${stderr}`, {
+          cause: error,
+        });
       }
     },
   };

@@ -15,9 +15,10 @@ export const cmsConfig = defineCmsConfig({
       path: "src/content/events",
       schema: metadataSchemas.events,
       fields: [
-        { key: "date", label: "Event date", type: "date", required: true },
+        { key: "date", label: "Event date", type: "date" },
         { key: "endDate", label: "End date", type: "date" },
         { key: "location", label: "Location" },
+        { key: "venueAddress", label: "Address (single-venue events only)" },
         { key: "registrationUrl", label: "Registration URL", type: "url" },
       ],
       dateField: "date",
@@ -51,6 +52,6 @@ export const cmsConfig = defineCmsConfig({
     name: "actypaa-cms",
     version: "0.1.0",
     metadataDescription:
-      "Complete metadata. Both collections require title, description, published. Optional image and imageAlt. Events require date and accept endDate, location, registrationUrl. Fundraising accepts target and contributionUrl. Use ISO dates. Draft status is managed by the tools.",
+      "Complete metadata. Both collections require title, description, published. Optional image and imageAlt. Events accept optional date, endDate, location, venueAddress (single-venue events only), registrationUrl. Fundraising accepts target and contributionUrl. Use ISO dates. Draft status is managed by the tools.",
   },
 });
