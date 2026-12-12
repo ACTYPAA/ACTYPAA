@@ -60,16 +60,16 @@
   font-weight: 600;
 }
 
-.content-card-body h2 {
+.content-card-body :is(h2, h3) {
   margin: 0.75rem 0 1rem;
   font-size: 1.5rem;
 }
 
-.content-card-body h2 a {
+.content-card-body :is(h2, h3) a {
   text-decoration: none;
 }
 
-.content-card-body h2 a:hover {
+.content-card-body :is(h2, h3) a:hover {
   color: var(--color-primary);
 }
 

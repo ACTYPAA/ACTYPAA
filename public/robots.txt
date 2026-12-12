@@ -1,9 +1,13 @@
 User-agent: *
-Allow: /
-
+Disallow: /admin$
+Disallow: /admin?
 Disallow: /admin/
+Disallow: /api$
+Disallow: /api?
 Disallow: /api/
 Disallow: /mcp
 Disallow: /cdn-cgi/
+Disallow: /.well-known/oauth-protected-resource/
+Disallow: /build-info.json
 
 Sitemap: https://actypaa.org.au/sitemap-index.xml

@@ -1,5 +1,6 @@
 ---
 import { site } from "../data/site";
+import { footerLinks, organisationName } from "../data/site-identity.mjs";
 import SocialLinks from "./SocialLinks.astro";
 ---
 
@@ -7,7 +8,7 @@ import SocialLinks from "./SocialLinks.astro";
   <div class="container footer-inner">
     <div>
       <strong>{site.general.organisationName}</strong>
-      <p>ACT Young People in Alcoholics Anonymous</p>
+      <p>{organisationName}</p>
       {site.footer.note && <p>{site.footer.note}</p>}
       {site.contact.email && (
         <p>
@@ -25,19 +26,26 @@ import SocialLinks from "./SocialLinks.astro";
     </div>
 
     <p>
-      ACTYPAA is organised by members of Alcoholics Anonymous and in accordance with Tradition 6,{" "}
+      ACTYPAA is organised by members of Alcoholics Anonymous and in accordance
+      with Tradition 6,{" "}
       <em>
-        "does not endorse, finance, or lend the A.A. name to any related facility or outside enterprise."
+        "does not endorse, finance, or lend the A.A. name to any related
+        facility or outside enterprise."
       </em>
     </p>
   </div>
   <div class="copyright">
     <style>
-      .footer-legal {
+      .footer-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem 1rem;
+        padding-inline: 1rem;
         margin-top: 0.5rem;
       }
 
-      .footer-legal a {
+      .footer-nav a {
         color: inherit;
         font-size: 0.875rem;
         text-decoration: underline;
@@ -45,10 +53,13 @@ import SocialLinks from "./SocialLinks.astro";
       }
     </style>
     <p>
-      &copy; <span>{new Date().getFullYear()}</span> ACTYPAA. All Rights Reserved.
+      &copy; <span>{new Date().getFullYear()}</span> ACTYPAA. All Rights
+      Reserved.
     </p>
-    <nav class="footer-legal" aria-label="Legal information">
-      <a href="/privacy/">Privacy Policy</a>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      {footerLinks.map(({ href, label }) => (
+        <a href={href}>{label}</a>
+      ))}
     </nav>
   </div>
 </footer>

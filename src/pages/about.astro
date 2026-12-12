@@ -1,0 +1,30 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site } from "../data/site";
+import { organisationName } from "../data/site-identity.mjs";
+---
+
+<BaseLayout
+  title="About ACTYPAA | Young People in AA Canberra"
+  description="Learn how ACT Young People in Alcoholics Anonymous encourages fellowship, participation and service in Canberra and the surrounding region."
+>
+  <section class="section">
+    <div class="container narrow">
+      <h1>About {site.general.organisationName}</h1>
+      <p class="section-intro">{site.homepage.aboutText}</p>
+      <p>
+        Explore <a href="/events/">ACTYPAA events</a>, learn about the
+        <a href="/convention/">ACTYPAA Convention</a>, or find out
+        <a href="/get-involved/">how to get involved with {organisationName}</a>
+        .
+      </p>
+      <p>
+        Looking for a regular meeting?
+        <a href="https://www.aacanberra.org/meetings/">
+          Find AA meetings in Canberra and surrounding districts
+        </a>
+        .
+      </p>
+    </div>
+  </section>
+</BaseLayout>

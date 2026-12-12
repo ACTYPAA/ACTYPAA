@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from "astro:content";
+import ContentCard from "./ContentCard.astro";
+import { eventPath, formatEventDate } from "../lib/events";
+
+interface Props {
+  event: CollectionEntry<"events">;
+  heading?: "h2" | "h3";
+}
+
+const { event, heading } = Astro.props;
+const { title, description, image, date, location } = event.data;
+---
+
+<ContentCard
+  title={title}
+  description={description}
+  href={eventPath(event.id)}
+  image={image}
+  heading={heading}
+  date={date && { value: date.value, label: formatEventDate(date) }}
+  label={location}
+/>

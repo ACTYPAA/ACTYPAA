@@ -196,6 +196,7 @@ Run `npm test`, `npm run check` and `npm run build` for normal validation; `npm 
 ## Further documentation
 
 - [CMS.md](CMS.md): Custom React CMS, GitHub App setup, API and security
+- [SEO.md](SEO.md): Public metadata, indexing, event structured data and post-deployment checks
 - [SUBSCRIBERS.md](SUBSCRIBERS.md): Signup, Turnstile, Resend, R2 migration and subscriber administration
 - [Astro documentation](https://docs.astro.build/)
 - [Cloudflare Workers documentation](https://developers.cloudflare.com/workers/)

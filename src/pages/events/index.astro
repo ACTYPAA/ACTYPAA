@@ -1,17 +1,19 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ContentCard from "../../components/ContentCard.astro";
+import EventCard from "../../components/EventCard.astro";
+import { publishedEvents } from "../../lib/events";
 import { getCollection } from "astro:content";
 import "../../styles/content.css";
 
-const events = (await getCollection("events"))
-  .filter((event) => !event.data.draft)
-  .sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
+const events = publishedEvents(await getCollection("events")).sort(
+  (a, b) =>
+    (a.data.date?.startsAt ?? Infinity) - (b.data.date?.startsAt ?? Infinity),
+);
 ---
 
 <BaseLayout
   title="Events | ACTYPAA"
-  description="Explore upcoming ACTYPAA events and activities in Canberra."
+  description="Explore ACTYPAA events, fellowship activities and fundraisers in Canberra."
 >
   <section class="section">
     <div class="container">
@@ -27,14 +29,7 @@ const events = (await getCollection("events"))
       {events.length > 0 ? (
         <div class="content-grid">
           {events.map((event) => (
-            <ContentCard
-              title={event.data.title}
-              description={event.data.description}
-              href={`/events/${event.id}/`}
-              image={event.data.image}
-              date={event.data.date}
-              label={event.data.location}
-            />
+            <EventCard event={event} />
           ))}
         </div>
       ) : (

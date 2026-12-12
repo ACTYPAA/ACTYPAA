@@ -32,11 +32,8 @@ jobs:
       - name: Run project checks
         run: npm run check --if-present
 
-      - name: Run automated tests
-        run: npm run test --if-present
-
-      - name: Build production website
-        run: npm run build
+      - name: Build production website and run automated tests
+        run: npm test
 
   cms:
     name: Verify CMS independently

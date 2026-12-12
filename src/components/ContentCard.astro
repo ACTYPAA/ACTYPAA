@@ -4,25 +4,25 @@ interface Props {
   description: string;
   href: string;
   image?: string;
-  date?: Date;
+  date?: { value: string; label: string };
+  heading?: "h2" | "h3";
   label?: string;
 }
 
-const { title, description, href, image, date, label } = Astro.props;
-
-const dateLabel = date
-  ? new Intl.DateTimeFormat("en-AU", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Australia/Sydney",
-    }).format(date)
-  : undefined;
+const {
+  title,
+  description,
+  href,
+  image,
+  date,
+  label,
+  heading: Heading = "h2",
+} = Astro.props;
 ---
 
 <article class="content-card">
   {image && (
-    <a href={href} class="content-card-image">
+    <a href={href} class="content-card-image" aria-label={title}>
       <img src={image} alt="" loading="lazy" />
     </a>
   )}
@@ -30,14 +30,18 @@ const dateLabel = date
   <div class="content-card-body">
     {label && <p class="eyebrow">{label}</p>}
 
-    {date && <time datetime={date.toISOString()}>{dateLabel}</time>}
+    {date && <time datetime={date.value}>{date.label}</time>}
 
-    <h2>
+    <Heading>
       <a href={href}>{title}</a>
-    </h2>
+    </Heading>
     <p>{description}</p>
 
-    <a class="content-card-link" href={href}>
+    <a
+      class="content-card-link"
+      href={href}
+      aria-label={`Read more about ${title}`}
+    >
       Read more <span aria-hidden="true">→</span>
     </a>
   </div>

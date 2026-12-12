@@ -107,11 +107,20 @@ export async function createBuildWorkspace() {
     dispose,
     read: (path) => readFile(location(path), "utf8"),
     remove: (path) => rm(location(path), { recursive: true, force: true }),
-    build: () => {
+    build: ({ now } = {}) => {
       try {
         return execFileSync(
           process.execPath,
           [
+            ...(now === undefined
+              ? []
+              : [
+                  "--import",
+                  "data:text/javascript," +
+                    encodeURIComponent(
+                      `Date.now = () => ${JSON.stringify(now)};`,
+                    ),
+                ]),
             join(root, "node_modules/astro/bin/astro.mjs"),
             "build",
             "--config",

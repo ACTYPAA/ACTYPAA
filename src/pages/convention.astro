@@ -5,7 +5,10 @@ import { site, conventionWhen } from "../data/site";
 
 <BaseLayout
   title={`${site.convention.name} | ACTYPAA`}
-  description={site.convention.description || site.general.description}
+  description={
+    site.convention.description ||
+    "Find information about the ACTYPAA Convention in Canberra, including venue, programme and registration updates as details are confirmed."
+  }
 >
   <section class="section">
     <div class="container narrow">

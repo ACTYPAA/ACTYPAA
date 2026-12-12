@@ -1,3 +1,4 @@
+import { eventDate } from "./event-dates.mjs";
 import { z } from "zod";
 import { createContentModel, safeUrl } from "../../modules/cms/lib/content.js";
 export const collections = ["events", "fundraising", "pages"];
@@ -19,20 +20,37 @@ export const commonFields = {
   published: date,
   draft: z.boolean().default(false),
 };
+const validEventDate = z
+  .string()
+  .refine((value) => Boolean(eventDate(value)), {
+    message:
+      "Use a valid ISO calendar date or timestamp (Canberra time if no offset is supplied)",
+  })
+  .optional();
+
+export const eventDatesSchema = z
+  .object({
+    date: validEventDate,
+    endDate: validEventDate,
+  })
+  .refine(
+    ({ date, endDate }) => {
+      const start = eventDate(date);
+      const end = eventDate(endDate);
+      return !start || !end || end.expiresAt >= start.startsAt;
+    },
+    { path: ["endDate"], message: "End date must follow event date" },
+  );
+
 export const metadataSchemas = {
-  events: z
-    .object({
+  events: eventDatesSchema
+    .safeExtend({
       ...commonFields,
-      date,
-      endDate: date.optional(),
       location: z.string().max(500).optional(),
+      venueAddress: z.string().max(500).optional(),
       registrationUrl: url.optional(),
     })
-    .strict()
-    .refine((v) => !v.endDate || Date.parse(v.endDate) >= Date.parse(v.date), {
-      message: "End date must follow event date",
-      path: ["endDate"],
-    }),
+    .strict(),
   fundraising: z
     .object({
       ...commonFields,
