@@ -37,7 +37,18 @@ const fundraising = defineCollection({
   }),
 });
 
+const pages = defineCollection({
+  loader: glob({
+    pattern: "**/*.md",
+    base: "./src/content/pages",
+  }),
+  schema: z.object({
+    ...common,
+  }),
+});
+
 export const collections = {
   events,
   fundraising,
+  pages,
 };

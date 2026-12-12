@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createContentModel, safeUrl } from "../../modules/cms/lib/content.js";
-export const collections = ["events", "fundraising"];
+export const collections = ["events", "fundraising", "pages"];
 const text = z.string().trim().min(1).max(300);
 const date = z.union([
   z.iso.date(),
@@ -38,6 +38,11 @@ export const metadataSchemas = {
       ...commonFields,
       target: z.number().positive().optional(),
       contributionUrl: url.optional(),
+    })
+    .strict(),
+  pages: z
+    .object({
+      ...commonFields,
     })
     .strict(),
 };

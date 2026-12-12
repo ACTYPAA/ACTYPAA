@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { validateProductionContent } from "./helpers/production-content.mjs";
+import { parseContent } from "../worker/cms/documents.js";
 const fixture = (name) =>
   readFile(new URL("fixtures/" + name, import.meta.url), "utf8");
 test("current production documents satisfy schemas, Markdown safety and programme constraints regardless of editorial values or collection size", async () => {
@@ -60,4 +61,25 @@ test("production validation permits changed contact details, confirmed conventio
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+test("production privacy policy exists and is published", async () => {
+  const markdown = await readFile(
+    new URL("../src/content/pages/privacy.md", import.meta.url),
+    "utf8",
+  );
+
+  const document = parseContent("pages", markdown);
+
+  assert.equal(
+    document.metadata.draft,
+    false,
+    "The privacy policy must be published.",
+  );
+
+  assert.equal(document.metadata.title, "Privacy Policy");
+
+  assert.ok(
+    document.body.trim().length > 0,
+    "The privacy policy must contain content.",
+  );
 });

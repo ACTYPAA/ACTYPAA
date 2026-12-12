@@ -12,6 +12,7 @@ test("host subscriber and future programme extensions have unique stable navigat
       ["subscribers", "Subscribers"],
       ["events", "Events"],
       ["fundraising", "Fundraising"],
+      ["pages", "Pages"],
       ["media-library", "Media Library"],
       ["site-settings", "Site Settings"],
       ["convention-programme", "Convention Programme"],

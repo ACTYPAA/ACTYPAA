@@ -83,6 +83,13 @@ export async function createBuildWorkspace() {
       );
     }
     await write(
+      "src/content/pages/privacy.md",
+      await readFile(
+        new URL("../fixtures/content/pages.md", import.meta.url),
+        "utf8",
+      ),
+    );
+    await write(
       "public/fixture-artwork.webp",
       await readFile(new URL("../fixtures/media.webp", import.meta.url)),
     );

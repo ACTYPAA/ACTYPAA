@@ -33,7 +33,7 @@ function request(method, id = "", data, origin = "https://example.com") {
   );
 }
 test("fixture documents and generated YAML round trip compatibly", async () => {
-  for (const collection of ["events", "fundraising"]) {
+  for (const collection of ["events", "fundraising", "pages"]) {
     const doc = parseContent(
       collection,
       await readFile(
@@ -41,11 +41,13 @@ test("fixture documents and generated YAML round trip compatibly", async () => {
         "utf8",
       ),
     );
+
     assert.deepEqual(
       parseContent(collection, serializeContent(collection, doc)),
       doc,
     );
   }
+
   for (const draft of [true, false]) {
     const value = {
       ...document,
@@ -55,11 +57,101 @@ test("fixture documents and generated YAML round trip compatibly", async () => {
         title: 'A title: "quoted"\nnext',
       },
     };
+
     assert.deepEqual(
       parseContent("events", serializeContent("events", value)),
       value,
     );
   }
+});
+test("Pages collection validates metadata and Markdown safely", () => {
+  const validPage = {
+    metadata: {
+      title: "Privacy Policy",
+      description: "How ACTYPAA manages personal information.",
+      published: "2026-12-11",
+      draft: false,
+    },
+    body: `
+ACTYPAA respects your privacy.
+
+## Information we collect
+
+We collect information voluntarily provided by subscribers.
+`,
+  };
+
+  const schema = documentSchema("pages");
+
+  // Valid content should be accepted.
+  assert.equal(schema.safeParse(validPage).success, true);
+
+  // Missing required metadata should be rejected.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      metadata: {
+        ...validPage.metadata,
+        title: "",
+      },
+    }).success,
+    false,
+  );
+
+  // Invalid publication dates should be rejected.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      metadata: {
+        ...validPage.metadata,
+        published: "not-a-date",
+      },
+    }).success,
+    false,
+  );
+
+  // Unexpected metadata should be rejected.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      metadata: {
+        ...validPage.metadata,
+        unexpectedField: "value",
+      },
+    }).success,
+    false,
+  );
+
+  // Unsafe HTML should be rejected.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      body: "<script>alert('xss')</script>",
+    }).success,
+    false,
+  );
+
+  // JavaScript URLs should be rejected.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      body: "[Click here](javascript:alert(1))",
+    }).success,
+    false,
+  );
+
+  // Ordinary Markdown should remain supported.
+  assert.equal(
+    schema.safeParse({
+      ...validPage,
+      body: `
+## Contact
+
+Email [ACTYPAA](mailto:info@actypaa.org.au).
+`,
+    }).success,
+    true,
+  );
 });
 test("slug generation and path restrictions", () => {
   assert.equal(slugify(" Héllo / World! "), "hello-world");
@@ -111,6 +203,18 @@ test("schema rejects unsafe content, wrong fields, dates and amounts", () => {
     }).success,
     false,
   );
+});
+test("Markdown accepts email links without allowing unsafe URLs", () => {
+  assert.equal(
+    safeMarkdown("[Email ACTYPAA](mailto:info@actypaa.org.au)"),
+    true,
+  );
+
+  assert.equal(safeMarkdown("[Website](https://actypaa.org.au/)"), true);
+
+  assert.equal(safeMarkdown("[Unsafe](javascript:alert(1))"), false);
+
+  assert.equal(safeMarkdown("[Unsafe](data:text/html,hello)"), false);
 });
 test("API create/read/update/delete with provider and conflict handling", async () => {
   const records = new Map();

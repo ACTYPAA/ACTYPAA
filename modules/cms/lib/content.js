@@ -22,13 +22,28 @@ export function safeUrl(value) {
       /^#[\w-]+$/.test(value))
   );
 }
+
+export function safeMarkdownUrl(value) {
+  return (
+    safeUrl(value) ||
+    (!/[\x00-\x20\\]/.test(value) &&
+      /^mailto:[^\s@/?#]+@[^\s@/?#]+$/i.test(value))
+  );
+}
+
 export function safeMarkdown(body) {
   let safe = true;
+
   function walk(node) {
-    if (node.type === "html" || (node.url && !safeUrl(node.url))) safe = false;
+    if (node.type === "html" || (node.url && !safeMarkdownUrl(node.url))) {
+      safe = false;
+    }
+
     node.children?.forEach(walk);
   }
+
   walk(fromMarkdown(body));
+
   return safe;
 }
 export function createContentModel(config) {
