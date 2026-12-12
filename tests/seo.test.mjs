@@ -607,6 +607,37 @@ export default`,
   }
 });
 
+test("fixture build diagnostics preserve whole field names with and without ANSI formatting", async () => {
+  const workspace = await createBuildWorkspace();
+  try {
+    for (const field of ["endDate", "\x1b[1mendDate\x1b[22m"]) {
+      await workspace.write(
+        "astro.fixture.config.mjs",
+        `
+process.stdout.write(${JSON.stringify("events → invalid-fixture\n")});
+process.stderr.write(${JSON.stringify(`${field}: End date must follow event date\n`)});
+process.exit(1);
+`,
+      );
+      assert.throws(
+        () => workspace.build(),
+        (error) => {
+          assert.ok(error.cause.stderr.toString().includes(field));
+          assert.match(error.message, /events → invalid-fixture/);
+          assert.match(
+            error.message,
+            /\bendDate\b: End date must follow event date/,
+          );
+          assert.doesNotMatch(error.message, /\x1b/);
+          return true;
+        },
+      );
+    }
+  } finally {
+    await workspace.dispose();
+  }
+});
+
 test("Astro builds reject supplied invalid event dates with entry and field diagnostics", async () => {
   const workspace = await createBuildWorkspace();
   try {
