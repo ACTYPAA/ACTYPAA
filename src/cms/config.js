@@ -36,6 +36,12 @@ export const cmsConfig = defineCmsConfig({
         { key: "contributionUrl", label: "Contribution URL", type: "url" },
       ],
     },
+    pages: {
+      label: "Pages",
+      path: "src/content/pages",
+      schema: metadataSchemas.pages,
+      fields: [],
+    },
   },
   extensions: [{ id: "subscribers", label: "Subscribers" }],
   placeholders: [{ id: "convention-programme", label: "Convention Programme" }],

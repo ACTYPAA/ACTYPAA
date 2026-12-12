@@ -25,18 +25,30 @@ import SocialLinks from "./SocialLinks.astro";
     </div>
 
     <p>
-      ACTYPAA is organised by members of Alcoholics Anonymous and in line with
-      Tradition 6,{" "}
+      ACTYPAA is organised by members of Alcoholics Anonymous and in accordance with Tradition 6,{" "}
       <em>
-        "does not endorse, finance, or lend the A.A. name to any related
-        facility or outside enterprise."
+        "does not endorse, finance, or lend the A.A. name to any related facility or outside enterprise."
       </em>
     </p>
   </div>
   <div class="copyright">
+    <style>
+      .footer-legal {
+        margin-top: 0.5rem;
+      }
+
+      .footer-legal a {
+        color: inherit;
+        font-size: 0.875rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    </style>
     <p>
-      &copy; <span>{new Date().getFullYear()}</span> ACTYPAA. All Rights
-      Reserved.
+      &copy; <span>{new Date().getFullYear()}</span> ACTYPAA. All Rights Reserved.
     </p>
+    <nav class="footer-legal" aria-label="Legal information">
+      <a href="/privacy/">Privacy Policy</a>
+    </nav>
   </div>
 </footer>

@@ -15,6 +15,8 @@ const seed = {
   published: "2026-11-16",
 };
 
+const collections = ["events", "fundraising", "pages"];
+
 test("MCP accepts the dedicated Access assertion and rejects other audiences and identities", async (t) => {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = await exportJWK(publicKey);
@@ -116,115 +118,121 @@ test("MCP accepts the dedicated Access assertion and rejects other audiences and
   assert.match(denial.result.content[0].text, /does not have permission/);
 });
 
-test("MCP validates and version-checks drafts and permissions across both collections", async (t) => {
-  const rows = new Map();
-  let writes = 0;
-  const provider = {
-    async read(collection, id) {
-      return rows.get(`${collection}/${id}`);
-    },
-    async list(collection) {
-      return {
-        items: [...rows]
-          .filter(([key]) => key.startsWith(`${collection}/`))
-          .map(([, value]) => value),
-      };
-    },
-    async save(collection, id, document, sha) {
-      const key = `${collection}/${id}`;
-      assert.equal(rows.get(key)?.sha, sha);
-      const item = {
-        id,
-        ...document,
-        sha: String(++writes).padStart(40, "0"),
-        commitSha: "a".repeat(40),
-      };
-      rows.set(key, item);
-      return item;
-    },
-  };
-  async function connect(scopes) {
-    const server = pluginServer(
-      () => provider,
-      origin,
-      new Set(scopes),
-      () => "Bearer",
-    );
-    const client = new Client({ name: "local-test", version: "1.0.0" });
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    await client.connect(clientTransport);
-    t.after(async () => {
-      await client.close();
-      await server.close();
-    });
-    return async (name, args) => {
-      const response = await client.callTool({ name, arguments: args });
-      return {
-        error: Boolean(response.isError),
-        data: JSON.parse(response.content[0].text),
-      };
-    };
-  }
-  const editor = await connect(["cms:read", "cms:draft"]);
-  const publisher = await connect(["cms:read", "cms:draft", "cms:publish"]);
-  for (const collection of ["events", "fundraising"]) {
-    const item = { collection, id: "test-item" };
-    const data = {
-      ...item,
-      body: "Details.",
-      metadata: {
-        ...seed,
-        ...(collection === "events" ? { date: "2026-12-12" } : { target: 500 }),
+test("MCP validates and version-checks drafts and permissions across all collections", async (t) => {
+  for (const collection of collections) {
+    const rows = new Map();
+    let writes = 0;
+    const provider = {
+      async read(collection, id) {
+        return rows.get(`${collection}/${id}`);
+      },
+      async list(collection) {
+        return {
+          items: [...rows]
+            .filter(([key]) => key.startsWith(`${collection}/`))
+            .map(([, value]) => value),
+        };
+      },
+      async save(collection, id, document, sha) {
+        const key = `${collection}/${id}`;
+        assert.equal(rows.get(key)?.sha, sha);
+        const item = {
+          id,
+          ...document,
+          sha: String(++writes).padStart(40, "0"),
+          commitSha: "a".repeat(40),
+        };
+        rows.set(key, item);
+        return item;
       },
     };
-    assert.equal(
-      (
-        await editor("create_draft", {
+    async function connect(scopes) {
+      const server = pluginServer(
+        () => provider,
+        origin,
+        new Set(scopes),
+        () => "Bearer",
+      );
+      const client = new Client({ name: "local-test", version: "1.0.0" });
+      const [clientTransport, serverTransport] =
+        InMemoryTransport.createLinkedPair();
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+      t.after(async () => {
+        await client.close();
+        await server.close();
+      });
+      return async (name, args) => {
+        const response = await client.callTool({ name, arguments: args });
+        return {
+          error: Boolean(response.isError),
+          data: JSON.parse(response.content[0].text),
+        };
+      };
+    }
+    const editor = await connect(["cms:read", "cms:draft"]);
+    const publisher = await connect(["cms:read", "cms:draft", "cms:publish"]);
+    for (const collection of ["events", "fundraising", "pages"]) {
+      const item = { collection, id: "test-item" };
+      const data = {
+        ...item,
+        body: "Details.",
+        metadata: {
+          ...seed,
+          ...(collection === "events"
+            ? { date: "2026-12-12" }
+            : collection === "fundraising"
+              ? { target: 500 }
+              : {}),
+        },
+      };
+      assert.equal(
+        (
+          await editor("create_draft", {
+            ...data,
+            body: "<script>unsafe</script>",
+          })
+        ).error,
+        true,
+      );
+      const created = (await editor("create_draft", data)).data;
+      assert.equal(created.metadata.draft, true);
+      assert.equal((await editor("get_content", item)).data.sha, created.sha);
+      const updated = (
+        await editor("update_content", {
           ...data,
-          body: "<script>unsafe</script>",
+          sha: created.sha,
+          body: "Reviewed.",
         })
-      ).error,
-      true,
-    );
-    const created = (await editor("create_draft", data)).data;
-    assert.equal(created.metadata.draft, true);
-    assert.equal((await editor("get_content", item)).data.sha, created.sha);
-    const updated = (
-      await editor("update_content", {
-        ...data,
-        sha: created.sha,
-        body: "Reviewed.",
-      })
-    ).data;
-    assert.equal(updated.body, "Reviewed.");
-    assert.equal(
-      (await editor("publish_draft", { ...item, sha: updated.sha })).error,
-      true,
-    );
-    assert.equal(
-      (await publisher("publish_draft", { ...item, sha: created.sha })).error,
-      true,
-    );
-    const published = (
-      await publisher("publish_draft", { ...item, sha: updated.sha })
-    ).data;
-    assert.equal(published.metadata.draft, false);
-    assert.equal(published.commitSha, "a".repeat(40));
-    assert.equal(
-      (await editor("update_content", { ...data, sha: published.sha })).error,
-      true,
-    );
-    assert.equal(
-      (await publisher("update_content", { ...data, sha: published.sha })).data
-        .metadata.draft,
-      false,
-    );
-    assert.equal(
-      (await editor("list_content", { collection })).data.items.length,
-      1,
-    );
+      ).data;
+      assert.equal(updated.body, "Reviewed.");
+      assert.equal(
+        (await editor("publish_draft", { ...item, sha: updated.sha })).error,
+        true,
+      );
+      assert.equal(
+        (await publisher("publish_draft", { ...item, sha: created.sha })).error,
+        true,
+      );
+      const published = (
+        await publisher("publish_draft", { ...item, sha: updated.sha })
+      ).data;
+      assert.equal(published.metadata.draft, false);
+      assert.equal(published.commitSha, "a".repeat(40));
+      assert.equal(
+        (await editor("update_content", { ...data, sha: published.sha })).error,
+        true,
+      );
+      assert.equal(
+        (await publisher("update_content", { ...data, sha: published.sha }))
+          .data.metadata.draft,
+        false,
+      );
+      assert.equal(
+        (await editor("list_content", { collection })).data.items.length,
+        1,
+      );
+    }
+    assert.equal(writes, collections.length * 4);
   }
-  assert.equal(writes, 8);
 });
