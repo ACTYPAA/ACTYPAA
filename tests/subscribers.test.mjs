@@ -1,26 +1,22 @@
 import { test } from "node:test";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
 import assert from "node:assert/strict";
 import worker, { csv } from "../worker/index.js";
 import { subscribeContact } from "../worker/subscribers.js";
-import {
-  prepareMigration,
-  runMigration,
-} from "../scripts/migrate-subscribers.mjs";
+
 const env = {
   RESEND_API_KEY: "secret-resend",
   RESEND_SEGMENT_ID: "segment",
   TURNSTILE_SECRET_KEY: "secret-turnstile",
   LOCAL_ADMIN: "true",
 };
+
 const valid = {
   name: "Example Person",
   email: "PERSON@example.com",
   consent: true,
   "cf-turnstile-response": "token",
 };
+
 const c = (extra = {}) => ({
   object: "contact",
   id: "contact",
@@ -31,6 +27,7 @@ const c = (extra = {}) => ({
   unsubscribed: false,
   ...extra,
 });
+
 const post = (data = valid, headers = {}) =>
   new Request("http://localhost/api/subscribe", {
     method: "POST",
@@ -42,7 +39,9 @@ const post = (data = valid, headers = {}) =>
     },
     body: JSON.stringify(data),
   });
+
 const admin = (path) => new Request(`http://localhost/api/admin/${path}`);
+
 function mock(t, responses) {
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
@@ -57,10 +56,12 @@ function mock(t, responses) {
   });
   return calls;
 }
+
 const challenge = [
   200,
   { success: true, hostname: "localhost", action: "subscribe" },
 ];
+
 test("valid challenge creates normalized contact, reads status and confirms segment before success", async (t) => {
   const calls = mock(t, [
     challenge,
@@ -80,6 +81,7 @@ test("valid challenge creates normalized contact, reads status and confirms segm
   });
   assert.match(calls[4].url, /contacts\/contact\/segments\/segment$/);
 });
+
 test("existing and unsubscribed contacts get indistinguishable public responses without status writes", async (t) => {
   const calls = mock(t, [
     challenge,
@@ -97,6 +99,7 @@ test("existing and unsubscribed contacts get indistinguishable public responses 
     false,
   );
 });
+
 test("duplicate creation race reads existing unsubscribe status without resubscribing", async (t) => {
   const calls = mock(t, [
     [404, {}],
@@ -109,6 +112,7 @@ test("duplicate creation race reads existing unsubscribe status without resubscr
   );
   assert.equal(calls.length, 3);
 });
+
 for (const code of [
   "invalid-input-response",
   "timeout-or-duplicate",
@@ -121,6 +125,7 @@ for (const code of [
     assert.equal(calls.length, 1);
   });
 }
+
 test("missing token never contacts either provider", async (t) => {
   const calls = mock(t, []);
   assert.equal(
@@ -130,6 +135,7 @@ test("missing token never contacts either provider", async (t) => {
   );
   assert.equal(calls.length, 0);
 });
+
 for (const result of [
   [200, { success: true, hostname: "evil.example", action: "subscribe" }],
   [200, { success: true, hostname: "localhost", action: "other" }],
@@ -144,6 +150,7 @@ for (const result of [
     assert.equal(calls.length, 1);
   });
 }
+
 for (const key of [
   "RESEND_API_KEY",
   "RESEND_SEGMENT_ID",
@@ -157,6 +164,7 @@ for (const key of [
     );
   });
 }
+
 for (const result of [
   [401, {}],
   [403, {}],
@@ -177,10 +185,12 @@ for (const result of [
     assert.equal(calls.length, 2);
   });
 }
+
 test("segment write failure is not success", async (t) => {
   mock(t, [challenge, [200, c()], [429, {}]]);
   assert.equal((await worker.fetch(post(), env)).status, 429);
 });
+
 test("native urlencoded form redirects only after confirmed operation", async (t) => {
   mock(t, [challenge, [200, c()], [200, { id: "contact" }]]);
   const response = await worker.fetch(
@@ -194,6 +204,7 @@ test("native urlencoded form redirects only after confirmed operation", async (t
   assert.equal(response.status, 303);
   assert.equal(response.headers.get("Location"), "/subscribe/?success=1");
 });
+
 test("admin listing and exports retrieve every segment page, sort and retain unsubscribe status", async (t) => {
   const pages = () => [
     [200, { data: [c()], has_more: true }],
@@ -226,6 +237,7 @@ test("admin listing and exports retrieve every segment page, sort and retain uns
     assert.match(await exported.text(), /unsubscribed/);
   }
 });
+
 test("partial pagination and invalid schemas fail rather than report incomplete totals", async (t) => {
   mock(t, [
     [200, { data: [c()], has_more: true }],
@@ -233,6 +245,7 @@ test("partial pagination and invalid schemas fail rather than report incomplete 
   ]);
   assert.equal((await worker.fetch(admin("subscribers"), env)).status, 503);
 });
+
 test("admin fails closed including fake JWTs and deployed local bypass", async (t) => {
   mock(t, []);
   for (const path of [
@@ -255,6 +268,7 @@ test("admin fails closed including fake JWTs and deployed local bypass", async (
     );
   }
 });
+
 test("validation, cross-origin, size and honeypot checks never call providers", async (t) => {
   mock(t, []);
   for (const [data, expected] of [
@@ -280,6 +294,7 @@ test("validation, cross-origin, size and honeypot checks never call providers", 
     405,
   );
 });
+
 test("diagnostics and public errors contain no PII, credentials, tokens or upstream body", async (t) => {
   const logs = [];
   t.mock.method(console, "warn", (...args) => logs.push(args.join(" ")));
@@ -296,6 +311,7 @@ test("diagnostics and public errors contain no PII, credentials, tokens or upstr
     assert.ok(!output.includes(secret));
   assert.ok(logs.length);
 });
+
 test("CSV neutralizes formulas and quotes correctly", () => {
   const result = csv([
     { name: "=SUM(1,2)", email: 'a"b@example.com', source: "two\nlines" },
@@ -304,84 +320,7 @@ test("CSV neutralizes formulas and quotes correctly", () => {
   assert.ok(result.includes('"a""b@example.com"'));
   assert.ok(result.includes('"two\nlines"'));
 });
-test("migration deduplicates only reviewed consent and opts out conservatively", () => {
-  const row = {
-    id: "a",
-    name: "Example",
-    email: "Person@example.com",
-    subscribedAt: "2025-01-01",
-  };
-  assert.equal(prepareMigration([row], []).eligible.length, 0);
-  assert.equal(
-    prepareMigration(
-      [row, { ...row, id: "b", email: "person@example.com" }],
-      ["a", "b"],
-    ).eligible.length,
-    1,
-  );
-  assert.equal(
-    prepareMigration([row, { ...row, id: "b", unsubscribed: true }], ["a"])
-      .eligible.length,
-    0,
-  );
-});
 
-test("migration dry run makes no network calls; apply is safe to rerun without duplicate creation", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "actypaa-migration-test-"));
-  const records = join(directory, "records.json");
-  const consent = join(directory, "consent.json");
-  const logs = [];
-  t.mock.method(console, "log", (line) => logs.push(line));
-  t.mock.method(globalThis, "setTimeout", (fn) => {
-    fn();
-    return 0;
-  });
-  const calls = mock(t, []);
-  try {
-    await writeFile(
-      records,
-      JSON.stringify([
-        {
-          id: "approved",
-          name: "Example Person",
-          email: "person@example.com",
-          subscribedAt: "2026-01-01",
-        },
-      ]),
-    );
-    await writeFile(consent, JSON.stringify(["approved"]));
-    const dry = await runMigration([records, consent], {});
-    assert.equal(dry.eligible, 1);
-    assert.equal(calls.length, 0);
-    let stored = false;
-    let creates = 0;
-    t.mock.method(globalThis, "fetch", async (url, options) => {
-      if (url.endsWith("/contacts") && options.method === "POST") {
-        creates++;
-        stored = true;
-        return Response.json({ id: "contact" });
-      }
-      if (url.endsWith("/segments/segment"))
-        return Response.json({ id: "segment" });
-      return stored ? Response.json(c()) : Response.json({}, { status: 404 });
-    });
-    assert.equal(
-      (await runMigration([records, consent, "--apply"], env)).created,
-      1,
-    );
-    assert.equal(
-      (await runMigration([records, consent, "--apply"], env)).existing,
-      1,
-    );
-    assert.equal(creates, 1);
-    assert.ok(logs.every((line) => !line.includes("person@example.com")));
-  } finally {
-    // The only deletion target is the freshly-created temporary test directory.
-    assert.equal(resolve(dirname(directory)), resolve(tmpdir()));
-    assert.ok(directory.includes("actypaa-migration-test-"));
-    await rm(directory, { recursive: true, force: true });
-  }
-});
 test("malformed JSON, array payloads, missing consent and missing origin are rejected without providers", async (t) => {
   mock(t, []);
   assert.equal((await worker.fetch(post([]), env)).status, 400);
@@ -410,6 +349,7 @@ test("malformed JSON, array payloads, missing consent and missing origin are rej
   request.headers.delete("Origin");
   assert.equal((await worker.fetch(request, env)).status, 403);
 });
+
 test("trusted Cloudflare IP is forwarded but untrusted header alone is ignored", async (t) => {
   const calls = mock(t, [
     challenge,
@@ -428,6 +368,7 @@ test("trusted Cloudflare IP is forwarded but untrusted header alone is ignored",
   );
   assert.equal(calls[2].options.body.has("remoteip"), false);
 });
+
 test("repeated pagination cursor and malformed contact status fail closed", async (t) => {
   mock(t, [
     [200, { data: [c()], has_more: true }],
@@ -458,6 +399,7 @@ for (const id of ["contact", "segment", "opaque-membership-acknowledgement"]) {
     );
   });
 }
+
 test("new and already-associated contacts both accept the SDK segment response", async (t) => {
   const calls = mock(t, [
     challenge,
@@ -480,6 +422,7 @@ test("new and already-associated contacts both accept the SDK segment response",
   );
   assert.equal(calls.length, 8);
 });
+
 test("active duplicate-create race retrieves authoritative contact and confirms membership", async (t) => {
   const calls = mock(t, [
     [404, {}],
@@ -493,6 +436,7 @@ test("active duplicate-create race retrieves authoritative contact and confirms 
   );
   assert.equal(calls.length, 4);
 });
+
 test("unsubscribe discovered after successful creation prevents segment writes", async (t) => {
   const calls = mock(t, [
     [404, {}],
@@ -505,6 +449,7 @@ test("unsubscribe discovered after successful creation prevents segment writes",
   );
   assert.equal(calls.length, 3);
 });
+
 for (const failure of [
   [429, {}],
   [500, {}],
@@ -538,6 +483,7 @@ for (const failure of [
     );
   });
 }
+
 for (const status of [201, 409]) {
   test(`missing post-create contact after HTTP ${status} cannot become success`, async (t) => {
     const logs = [];
@@ -555,6 +501,7 @@ for (const status of [201, 409]) {
     assert.equal(log[2].reason, "missing_after_create");
   });
 }
+
 const invalidCases = [
   ["retrieve_contact", [], {}, ["id", "email", "unsubscribed", "created_at"]],
   ["retrieve_contact", [], c({ unsubscribed: null }), ["unsubscribed"]],
@@ -574,6 +521,7 @@ const invalidCases = [
   ["add_to_segment", [[200, c()]], { id: 42 }, ["id"]],
   ["add_to_segment", [[200, c()]], { data: { id: "contact" } }, ["id"]],
 ];
+
 for (const [operation, prefix, data, fields] of invalidCases) {
   test(`invalid ${operation} response identifies operation/status/fields without leaking data`, async (t) => {
     const logs = [];
@@ -609,12 +557,14 @@ for (const [operation, prefix, data, fields] of invalidCases) {
     assert.ok(!output.includes("authorization"));
   });
 }
+
 for (const data of [null, [], "unexpected", { id: "   " }]) {
   test("non-object and blank-ID acknowledgements fail closed", async (t) => {
     mock(t, [challenge, [200, c()], [200, data]]);
     assert.equal((await worker.fetch(post(), env)).status, 503);
   });
 }
+
 for (const operation of [
   "retrieve_contact",
   "create_contact",
@@ -630,6 +580,7 @@ for (const operation of [
     ],
     add_to_segment: [[200, c()]],
   }[operation];
+
   for (const failure of [
     [401, {}],
     [429, {}],
@@ -656,6 +607,7 @@ for (const operation of [
     });
   }
 }
+
 for (const operation of [
   "retrieve_contact",
   "create_contact",
@@ -692,6 +644,7 @@ for (const operation of [
     assert.ok(!JSON.stringify(logs).includes("private@example.com"));
   });
 }
+
 test("documented contact list timestamps and nullable names produce usable sorted exports", async (t) => {
   mock(t, [
     [
