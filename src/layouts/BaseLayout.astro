@@ -3,7 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
 import { site } from "../data/site";
-
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const { title = site.general.title, description = site.general.description } =
   Astro.props;
 ---
@@ -16,19 +16,30 @@ const { title = site.general.title, description = site.general.description } =
     <meta name="description" content={description} />
 
     <title>{title}</title>
+    <link rel="canonical" href={canonicalURL.href} />
+    
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
     <!-- Google tag (gtag.js) -->
-    <script
-      is:inline
-      async
-      src="https://www.googletagmanager.com/gtm.js?id=G-02VNYE7L3F"
-    ></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-02VNYE7L3F');
-    </script>
+     {
+      import.meta.env.PROD && (
+        <>
+          <script
+            is:inline
+            async
+            src="https://www.googletagmanager.com/gtm.js?id=G-02VNYE7L3F"
+          ></script>
+          <script is:inline>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          </script>
+          </>
+      )
+    }
   </head>
 
   <body>
