@@ -23,13 +23,13 @@
     "test:subscribers:browser": "node tests/subscribers.browser.mjs"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.9",
+    "@astrojs/react": "^7.1.10",
     "@astrojs/sitemap": "^3.7.7",
     "@cf-wasm/photon": "^0.4.0",
     "@jsquash/webp": "1.5.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "astro": "^7.4.14",
-    "jose": "^6.2.19",
+    "astro": "^7.5.0",
+    "jose": "^6.3.1",
     "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -47,7 +47,7 @@
     "prettier-plugin-astro": "^1.1.2",
     "sharp": "^0.35.6",
     "typescript": "^6.0.3",
-    "wrangler": "^4.162.0"
+    "wrangler": "^4.173.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
