@@ -24,11 +24,11 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
-    "@astrojs/sitemap": "^3.7.7",
-    "@cf-wasm/photon": "^0.4.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@cf-wasm/photon": "^0.4.2",
     "@jsquash/webp": "1.5.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "astro": "^7.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "astro": "^7.5.2",
     "jose": "^6.3.1",
     "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
@@ -41,13 +41,13 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/mdast": "^4.0.4",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
     "sharp": "^0.35.6",
     "typescript": "^6.0.3",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
