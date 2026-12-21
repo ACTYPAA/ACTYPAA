@@ -195,7 +195,7 @@ test("production sitemap, document metadata, links and image assets agree", asyn
     }
 
     for (const [href, rel, sizes] of [
-      ["/favicon.svg", "icon", "any"],
+      ["/favicon.ico", "icon", "any"],
       ["/favicon-96x96.png", "icon", "96x96"],
       ["/apple-touch-icon.png", "apple-touch-icon", "180x180"],
     ]) {
