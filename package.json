@@ -53,5 +53,11 @@
     "esbuild@0.28.2": true,
     "workerd@1.20261023.1": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "css-select@6.0.0": {
+      "domutils": "4.1.0"
+    },
+    "css-what": "8.1.0"
   }
 }
