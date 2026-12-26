@@ -1,5 +1,7 @@
 # Website SEO
 
+For editors and maintainers responsible for metadata, indexing and analytics. External dashboard settings and third-party requirements were not independently verified for this migration.
+
 ## Metadata and publishing
 
 BaseLayout uses the Seo component to emit titles, descriptions, canonicals, favicons, Open Graph tags, social cards and JSON-LD in static HTML. The homepage uses the existing Site Settings title and description in src/data/site.json. Pages can pass their own title, description, social image, image alternative text, known dimensions, robots directive and structured data to the layout. Site identity, the canonical URL helper and footer destinations are in src/data/site-identity.mjs.
@@ -27,3 +29,12 @@ The homepage selects up to three qualifying events at build time. Date-only even
 - Check Cloudflare for automatic Web Analytics injection and verify its scope and the Privacy Policy disclosure against the live configuration. Dashboard analytics settings, consent, retention and policy changes require committee review.
 
 Run `npm run test:seo` for a production build and focused regressions. `npm test` builds once before the full Node test suite. The SEO suite uses isolated fixture builds to exercise date validation, publication, indexing and generated output failures. Cross-page metadata duplication involving CMS content is reported with the affected paths as an editorial warning. Missing or duplicate metadata elements within a page, broken internal links and incorrect canonicals fail validation.
+
+## Related documentation
+
+- [Content publishing](../administration/content.md)
+- [Homepage defaults](../administration/site-settings.md)
+- [Deployment and verification](deployment.md)
+- [Privacy](security.md)
+
+[Documentation index](../index.md)
