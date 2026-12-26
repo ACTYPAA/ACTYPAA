@@ -1,19 +1,18 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-export function isAllowedEmail(email, env) {
-  const allowed = (env.CMS_ADMIN_EMAILS || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return typeof email === "string" && allowed.includes(email.toLowerCase());
+function isEmailIdentity(email) {
+  return typeof email === "string" && /^[^\s@]+@[^\s@]+$/.test(email);
 }
 export async function verifyAdminToken(token, keys, env, cms = false) {
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
   const { payload } = await jwtVerify(token, keys, {
     issuer: `https://${env.ACCESS_TEAM_DOMAIN}`,
     audience: env.ACCESS_AUD,
     algorithms: ["RS256"],
     requiredClaims: ["exp", "iat", "sub"],
   });
-  return !cms || isAllowedEmail(payload.email, env);
+  // Access owns email eligibility for both CMS and MCP. Require a human
+  // identity on CMS/MCP requests rather than maintaining another allowlist.
+  return !cms || isEmailIdentity(payload.email);
 }
 // No development bypass. A host may separately choose a local-only subscriber policy.
 export function createAccessAuthorizer() {

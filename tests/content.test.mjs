@@ -394,7 +394,7 @@ test("GitHub provider maps failures and sends scoped mutation paths and SHA", as
     (e) => e.status === 503,
   );
 });
-test("signed Access tokens enforce signature, issuer, audience, expiry and committee allowlist", async () => {
+test("signed Access tokens enforce signature, issuer, audience, expiry and human identity without a duplicate allowlist", async () => {
   const { generateKeyPair, SignJWT } = await import("jose");
   const { verifyAdminToken } = await import("../worker/index.js");
   const { publicKey, privateKey } = await generateKeyPair("RS256");
@@ -402,7 +402,6 @@ test("signed Access tokens enforce signature, issuer, audience, expiry and commi
   const env = {
     ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com",
     ACCESS_AUD: "admin-audience",
-    CMS_ADMIN_EMAILS: "committee@example.com",
   };
   async function token(overrides = {}, key = privateKey) {
     return new SignJWT({
@@ -423,18 +422,24 @@ test("signed Access tokens enforce signature, issuer, audience, expiry and commi
   );
   assert.equal(
     await verifyAdminToken(
-      await token({ email: "outsider@example.com" }),
+      await token({ email: "new-editor@example.com" }),
       publicKey,
       env,
       true,
     ),
-    false,
+    true,
   );
+  for (const email of [undefined, "", "not-an-email", 123]) {
+    assert.equal(
+      await verifyAdminToken(await token({ email }), publicKey, env, true),
+      false,
+    );
+  }
   assert.equal(
     await verifyAdminToken(
       await token(),
       publicKey,
-      { ...env, CMS_ADMIN_EMAILS: "" },
+      { ...env, ACCESS_AUD: "" },
       true,
     ),
     false,
@@ -444,6 +449,9 @@ test("signed Access tokens enforce signature, issuer, audience, expiry and commi
     { aud: "other" },
     { exp: 1 },
     { exp: undefined },
+    { iat: undefined },
+    { sub: undefined },
+    { nbf: Math.floor(Date.now() / 1000) + 600 },
   ])
     await assert.rejects(() =>
       token(claims).then((t) => verifyAdminToken(t, publicKey, env, true)),

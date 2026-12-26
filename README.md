@@ -141,11 +141,10 @@ The CMS requires the following Worker configuration:
 | `GITHUB_OWNER`           | Repository owner                                               |
 | `GITHUB_REPO`            | Repository name                                                |
 | `GITHUB_BRANCH`          | Branch used by the public deployment                           |
-| `CMS_ADMIN_EMAILS`       | Comma-separated allowlist of CMS administrator emails          |
 | `ACCESS_TEAM_DOMAIN`     | Existing Cloudflare Access team hostname                       |
 | `ACCESS_AUD`             | Existing Cloudflare Access application audience                |
 
-The GitHub App must be installed only on the intended ACTYPAA repository, with **Repository contents: Read and write** and the automatically provided Metadata permission. CMS requests require valid Cloudflare Access identity claims and an allowed administrator email. `LOCAL_ADMIN=true` is **not** an authentication bypass for CMS APIs.
+The GitHub App must be installed only on the intended ACTYPAA repository, with **Repository contents: Read and write** and the automatically provided Metadata permission. The browser CMS and MCP use Cloudflare Access email policies as their sole administrator/operator allowlist. They retain separate application audiences. Attach the same reusable Allow policy to both applications if all browser administrators should also have MCP access. CMS and MCP requests still require a valid signed Access assertion with a human email identity. `LOCAL_ADMIN=true` is **not** an authentication bypass for CMS APIs.
 
 The Access application must cover `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*` on every hostname where administration is exposed, including any enabled `workers.dev` address. Verify the deployed rules with both authorised and unauthorised identities. The Worker also validates CMS requests independently.
 
@@ -156,7 +155,7 @@ For Turnstile and Resend configuration, R2 migration, subscriber signup and expo
 ## Security and privacy
 
 - Access to administrative pages and endpoints is restricted through Cloudflare Access.
-- CMS API requests additionally verify the signed Access JWT and email allowlist.
+- CMS API requests additionally verify the Access JWT signature, issuer, audience, lifetime and human email identity; Cloudflare Access manages administrator and MCP operator eligibility.
 - GitHub App credentials remain server-side; installation tokens are never sent to the browser.
 - Content operations are restricted to the supported collections and validated filenames.
 - The CMS uses validation, Markdown safety checks and GitHub SHA checks to prevent unsafe content writes and inadvertent overwrites.

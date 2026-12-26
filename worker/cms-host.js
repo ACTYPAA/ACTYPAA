@@ -4,11 +4,10 @@ import { settingsDependency } from "./settings/dependency.js";
 import { settingsWriteOptions } from "./settings/api.js";
 import { liveRevision } from "./revision.js";
 let platform;
-export function createHostCms(authorise, isAllowedEmail) {
+export function createHostCms(authorise) {
   return (platform ||= createCmsPlatform({
     config: cmsConfig,
     authorise,
-    isAllowedEmail,
     settingsDependency: {
       ...settingsDependency,
       errorRecord: { programmeError: settingsDependency.loadError },

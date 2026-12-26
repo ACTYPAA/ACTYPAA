@@ -10,7 +10,6 @@ LOCAL_ADMIN = "true"
 # GITHUB_OWNER = ""
 # GITHUB_REPO = ""
 # GITHUB_BRANCH = ""
-# CMS_ADMIN_EMAILS = "committee@example.com"
 
 # Optional: exact production check-run name; grant the App Checks: read first.
 # Uses a separate read-only token and does not change content-writing permissions.

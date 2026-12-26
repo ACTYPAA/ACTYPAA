@@ -180,13 +180,11 @@ export async function pluginApi(
   request,
   env,
   authorised,
-  isCommitteeEmail,
   config,
   services,
 ) {
   const url = new URL(request.url);
   const audience = env.CMS_PLUGIN_ACCESS_AUD;
-  const email = env.CMS_PLUGIN_EMAIL;
   const role = env.CMS_PLUGIN_ROLE ?? "read";
   if (
     url.protocol !== "https:" ||
@@ -195,7 +193,6 @@ export async function pluginApi(
     !env.ACCESS_AUD ||
     !audience ||
     audience === env.ACCESS_AUD ||
-    !isCommitteeEmail(email, env) ||
     !["read", "draft", "publish"].includes(role)
   )
     return new Response(null, { status: 404, headers });
@@ -205,14 +202,14 @@ export async function pluginApi(
     return new Response(null, { status: 403, headers });
 
   // Access handles OAuth discovery and validates the opaque bearer token at the edge.
-  // At the Worker, only trust a verified assertion for the dedicated MCP application.
+  // Access owns operator eligibility. Only trust a verified assertion for
+  // the dedicated MCP application with a human email identity.
   if (
     !(await authorised(
       request,
       {
         ...env,
         ACCESS_AUD: audience,
-        CMS_ADMIN_EMAILS: email,
       },
       true,
     ))

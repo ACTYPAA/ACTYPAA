@@ -10,14 +10,13 @@ import { pluginApi } from "./worker/cms/plugin.js";
 export function createCmsPlatform({
   config,
   authorise,
-  isAllowedEmail,
   settingsDependency,
   settingsWriteOptions,
   revision,
 }) {
   config = defineCmsConfig(config);
-  if (typeof authorise !== "function" || typeof isAllowedEmail !== "function")
-    throw Error("Host authentication and identity policy are required");
+  if (typeof authorise !== "function")
+    throw Error("Host authentication policy is required");
   const services = (env) => {
     const content = contentProvider(env, config);
     return {
@@ -44,7 +43,6 @@ export function createCmsPlatform({
         request,
         env,
         authorise,
-        isAllowedEmail,
         config,
         services(env),
       );

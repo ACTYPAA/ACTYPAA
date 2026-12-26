@@ -3,7 +3,7 @@ import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import worker from "../worker/index.js";
+import worker, { authorised } from "../worker/index.js";
 import { pluginServer } from "../worker/cms/plugin.js";
 
 const origin = "https://cms.example.test";
@@ -17,7 +17,7 @@ const seed = {
 
 const collections = ["events", "fundraising", "pages"];
 
-test("MCP accepts the dedicated Access assertion and rejects other audiences and identities", async (t) => {
+test("MCP accepts Access-authorised operators without an email allowlist and rejects invalid assertions", async (t) => {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = await exportJWK(publicKey);
   t.mock.method(globalThis, "fetch", async (url) => {
@@ -29,15 +29,13 @@ test("MCP accepts the dedicated Access assertion and rejects other audiences and
     ACCESS_AUD: "browser-audience",
     CMS_PLUGIN_ACCESS_AUD: "mcp-audience",
     CMS_PLUGIN_RESOURCE: resource.href,
-    CMS_PLUGIN_EMAIL: "editor@example.test",
-    CMS_ADMIN_EMAILS: "editor@example.test,other@example.test",
   };
   const sign = (claims = {}) =>
     new SignJWT({
       iss: issuer,
       aud: [env.CMS_PLUGIN_ACCESS_AUD],
       sub: "operator",
-      email: env.CMS_PLUGIN_EMAIL,
+      email: "editor@example.test",
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 60,
       ...claims,
@@ -56,9 +54,39 @@ test("MCP accepts the dedicated Access assertion and rejects other audiences and
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     });
   const assertion = await sign();
+  const browserAssertion = await sign({
+    aud: [env.ACCESS_AUD],
+    email: "new-editor@example.test",
+  });
+  assert.equal(
+    await authorised(
+      post(browserAssertion, origin + "/api/admin/content/events"),
+      env,
+      true,
+    ),
+    true,
+  );
+  assert.equal(
+    await authorised(
+      post(assertion, origin + "/api/admin/content/events"),
+      env,
+      true,
+    ),
+    false,
+  );
+  assert.equal(
+    await authorised(
+      new Request("http://localhost/api/admin/content/events", {
+        headers: { "Cf-Access-Authenticated-User-Email": "editor@example.test" },
+      }),
+      { ...env, LOCAL_ADMIN: "true" },
+      true,
+    ),
+    false,
+  );
   assert.equal((await worker.fetch(post(assertion), {})).status, 404);
   assert.equal(
-    (await worker.fetch(post(assertion), { ...env, CMS_ADMIN_EMAILS: "" }))
+    (await worker.fetch(post(assertion), { ...env, CMS_PLUGIN_ACCESS_AUD: "" }))
       .status,
     404,
   );
@@ -85,7 +113,11 @@ test("MCP accepts the dedicated Access assertion and rejects other audiences and
     { iss: origin },
     { aud: [env.ACCESS_AUD] },
     { exp: 1 },
-    { email: "other@example.test" },
+    { email: undefined },
+    { email: "" },
+    { email: "not-an-email" },
+    { email: 123 },
+    { sub: undefined },
   ])
     assert.equal(
       (await worker.fetch(post(await sign(claims)), env)).status,
@@ -102,6 +134,14 @@ test("MCP accepts the dedicated Access assertion and rejects other audiences and
   );
   const tools = await (await worker.fetch(post(assertion), env)).json();
   assert.equal(tools.result.tools.length, 5);
+  // A second operator with a valid assertion needs no Worker configuration.
+  const newOperator = await sign({
+    email: "new-editor@example.test",
+    sub: "new-operator",
+  });
+  const newOperatorResponse = await worker.fetch(post(newOperator), env);
+  assert.equal(newOperatorResponse.status, 200);
+  assert.equal((await newOperatorResponse.json()).result.tools.length, 5);
   assert.deepEqual(tools.result.tools[0]._meta.securitySchemes, [
     { type: "oauth2", scopes: [] },
   ]);

@@ -7,7 +7,7 @@ This directory is a private, source-consumed module, version `0.1.0`. It is not 
 ```text
 modules/cms/
   config.js                Validated, explicit host content configuration
-  security.js              Access JWT verification and identity allowlisting
+  security.js              Access JWT verification and human identity checks
   worker.js                createCmsPlatform: authenticated request mounting
   services/content.js      Shared HTTP/MCP validation and content publishing
   worker/
@@ -37,13 +37,12 @@ The host owns public templates, assets, branding/theme variables, SEO, content a
 
 Paths are validated, traversal/hidden segments are rejected, and configured writable areas must not overlap. Collection identifiers, paths, identity lists and repository credentials have no site defaults. Configuration descriptors are frozen; Zod schemas remain owned by the host. Use `defineCmsConfig`/the runtime factory rather than constructing an unvalidated low-level provider.
 
-`worker.js` exports `ContentError` for safe host-hook validation/conflict errors, and `createCmsPlatform({ config, authorise, isAllowedEmail, settingsDependency?, settingsWriteOptions?, revision? })`:
+`worker.js` exports `ContentError` for safe host-hook validation/conflict errors, and `createCmsPlatform({ config, authorise, settingsDependency?, settingsWriteOptions?, revision? })`:
 
 ```js
 const platform = createCmsPlatform({
   config: hostContentConfig,
   authorise: hostAccessAuthorise,
-  isAllowedEmail: hostIdentityAllowlist,
   settingsDependency: hostSettingsDependency,
   settingsWriteOptions: hostExtraWriteOptionSchemas,
   revision: readHostBuildRevision,
@@ -53,11 +52,11 @@ const platform = createCmsPlatform({
 if (platform.matches(request)) return platform.handle(request, env);
 ```
 
-`matches` recognises `/api/admin/content/*`, `/api/admin/media/*`, `/api/admin/settings` and `/mcp`. `handle` returns `null` for unmounted routes. Ordinary CMS requests require `authorise(request, env, true)`; authentication is not inferred from a header's presence. The host must still protect its `/admin/` page and enforce its subscriber API policy. Low-level handlers/providers are internal services, not standalone unauthenticated HTTP entrypoints.
+`matches` recognises `/api/admin/content/*`, `/api/admin/media/*`, `/api/admin/settings` and `/mcp`. `handle` returns `null` for unmounted routes. Ordinary CMS requests require `authorise(request, env, true)`; authentication is not inferred from a header's presence. The host must still protect its `/admin/` page and enforce its subscriber API policy. MCP calls the same authorisation callback with its dedicated audience and `cms=true`; both routes require a signed human email identity, with no local bypass. Low-level handlers/providers are internal services, not standalone unauthenticated HTTP entrypoints.
 
 `services(env)` returns the configured content, settings and media services. Content provider/token/document/ancestry caches are scoped by both environment and configuration. Both HTTP saves and MCP tools call `services/content.js`; no second MCP publishing implementation exists. MCP keeps its existing read/draft/publish scopes, current-file SHA check, draft defaults and explicit approval instructions.
 
-`security.js` exports `createAccessAuthorizer`, `verifyAdminToken` and `isAllowedEmail`. The authorizer validates RS256 signatures against configured Access JWKS, issuer, audience, required expiry/issued-at/subject claims and (for CMS) the explicit administrator allowlist. There is no CMS development bypass. MCP uses its dedicated audience and configured operator identity, never the browser audience. Its Origin, HTTPS, resource URL and permission checks remain independent. The host may retain a separate local-only policy for subscriber development; that policy must not bypass `cms=true` verification.
+`security.js` exports `createAccessAuthorizer` and `verifyAdminToken`. The authorizer validates RS256 signatures against configured Access JWKS, issuer, audience, required expiry/issued-at/subject claims and (for CMS) a human email identity. Cloudflare Access supplies the email policies for browser administrators and MCP operators; the Worker does not maintain a second allowlist. There is no CMS development bypass. MCP uses its dedicated audience, never the browser audience. All Access-authorised MCP operators receive the configured Worker role. A reusable Access policy can govern both applications if the same identities should have both types of access. Its Origin, HTTPS, resource URL and permission checks remain independent. The host may retain a separate local-only policy for subscriber development; that policy must not bypass `cms=true` verification.
 
 ### Cross-document settings checks
 
@@ -93,7 +92,7 @@ For example, ACTYPAA declares `{ id: "subscribers", label: "Subscribers" }` in i
 
 The host passes the Worker environment explicitly. The unchanged GitHub bindings are `GITHUB_APP_ID`, `GITHUB_INSTALLATION_ID`, `GITHUB_PRIVATE_KEY`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, and optional `GITHUB_DEPLOYMENT_CHECK`. The App is repository-scoped with Contents read/write; optional check-run reading uses the existing separate check permission flow. Do not send secrets to the React configuration.
 
-Access bindings remain `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `CMS_ADMIN_EMAILS`; MCP additionally uses `CMS_PLUGIN_ACCESS_AUD`, `CMS_PLUGIN_EMAIL`, `CMS_PLUGIN_ROLE`, `CMS_PLUGIN_RESOURCE`. They are host deployment values, absent from the module. The host owns OAuth/Access discovery mounting and public asset binding. The `revision(request, env)` callback returns the validated live commit SHA or `null`; ACTYPAA reads its static `/build-info.json`. R2 is not required, read or written by module operations.
+Access bindings remain `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`; MCP additionally uses `CMS_PLUGIN_ACCESS_AUD`, `CMS_PLUGIN_ROLE`, `CMS_PLUGIN_RESOURCE`. They are host deployment values, absent from the module. The host owns OAuth/Access discovery mounting and public asset binding. The `revision(request, env)` callback returns the validated live commit SHA or `null`; ACTYPAA reads its static `/build-info.json`. R2 is not required, read or written by module operations.
 
 ## Independent installation and dependency ownership
 

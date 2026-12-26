@@ -16,17 +16,16 @@ The React application at `/admin/` contains Dashboard, Subscribers, Events, Fund
 | `GITHUB_OWNER`            | Repository owner                                                                      |
 | `GITHUB_REPO`             | Repository name, without `.git`                                                       |
 | `GITHUB_BRANCH`           | Explicit branch tracked by the existing production build                              |
-| `CMS_ADMIN_EMAILS`        | Comma-separated, exact committee email identities, case insensitive                   |
 | `ACCESS_TEAM_DOMAIN`      | Existing bare Access team hostname                                                    |
 | `ACCESS_AUD`              | Existing Access application's audience                                                |
 | `GITHUB_DEPLOYMENT_CHECK` | Optional exact production GitHub check-run name; requires App Checks: Read            |
 | `SITE_COMMIT_SHA`         | Optional build-only fallback for other CI providers; do not set a fixed runtime value |
 
-4. Keep the existing Access application covering `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*` on each enabled hostname. Use its existing audience and restrict the Access policy to committee identities. No new Access application or audience is required. The CMS additionally verifies signed JWTs, issuer, audience, required expiry/issued-at/subject claims and `CMS_ADMIN_EMAILS` on every content API request. Missing configuration fails closed. `LOCAL_ADMIN` **never bypasses CMS authentication**, even on localhost; it retains its existing subscriber-only development behavior.
+4. Keep the existing Access application covering `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*` on each enabled hostname. Use its existing audience and restrict the Access policy to committee identities. No new Access application or audience is required. The Access application's email policy is the sole browser CMS administrator allowlist. The CMS additionally verifies JWT signatures, issuer, audience, required expiry/issued-at/subject claims and a human email identity on every content API request. Missing configuration fails closed. `LOCAL_ADMIN` **never bypasses CMS authentication**, even on localhost; it retains its existing subscriber-only development behavior.
 5. Confirm the branch's protection rules permit installation commits, and the existing Cloudflare Git integration watches `GITHUB_BRANCH`. This repository contains no GitHub Actions deployment workflow; the external Cloudflare build configuration could not be verified from source. No automatic deployment wiring was changed.
 6. After configuring credentials, verify with an authorised committee account and a denied account on the real Access-protected hostname. Use an isolated repository/branch and staging Cloudflare deployment for the first real create/edit/delete check. The current polish work has not made live GitHub commits or deployments.
 
-Keep `run_worker_first = true` and do not host admin assets separately from the Worker. Existing `workers_dev` and preview URL settings were preserved; without a valid Access JWT the Worker rejects admin requests there too. No Cloudflare console settings were changed.
+When removing an administrator, remove their email from the Access policy and revoke their Access sessions. Protect or disable every alternate hostname (including Workers and preview URLs); an exposed endpoint that only validates JWTs cannot independently observe policy revocation before a token expires. Keep `run_worker_first = true` and do not host admin assets separately from the Worker. Existing `workers_dev` and preview URL settings were preserved; without a valid Access JWT the Worker rejects admin requests there too. No Cloudflare console settings were changed.
 
 ## API
 
@@ -35,23 +34,28 @@ Keep `run_worker_first = true` and do not host admin assets separately from the 
 Protect the exact staging hostname and `/mcp` path with a dedicated Cloudflare
 Access application and enable [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/).
 Keep the browser CMS on its separate Access application and audience. Restrict
-the MCP Access policy to the approved operator's identity. Enable dynamic client
+the MCP Access policy to approved operator identities. For one centrally managed
+list of identities, attach the same reusable Access Allow policy to both
+applications, only if those users should also have MCP access. Otherwise use
+separate policies without any Worker email allowlist. Enable dynamic client
 registration for the exact redirect URI shown by ChatGPT and leave localhost
 and loopback disabled. Use a short access token lifetime (5–15 minutes).
 Cloudflare serves OAuth discovery and resolves the opaque bearer token. The
 Worker verifies the signed `Cf-Access-Jwt-Assertion` for the dedicated MCP
-audience and checks the signed email against the approved operator and the
-existing committee allowlist.
+audience and requires a human email identity. Cloudflare Access alone decides
+which operators are eligible. No operator email is configured in the Worker.
+Removing an identity from a shared policy removes eligibility for both apps;
+revoke existing Access sessions as part of offboarding.
 
 | Worker variable         | Staging configuration                                   |
 | ----------------------- | ------------------------------------------------------- |
 | `ACCESS_TEAM_DOMAIN`    | Existing Access team hostname used to verify assertions |
 | `CMS_PLUGIN_RESOURCE`   | Exact staging HTTPS URL ending in `/mcp`                |
 | `CMS_PLUGIN_ACCESS_AUD` | Audience of the dedicated MCP Access application        |
-| `CMS_PLUGIN_EMAIL`      | Approved operator's email, also in `CMS_ADMIN_EMAILS`   |
 | `CMS_PLUGIN_ROLE`       | `read` (default), `draft`, or `publish`                 |
 
-The Worker assigns permissions separately from Managed OAuth. The read role
+The Worker assigns permissions separately from Managed OAuth. Every operator
+admitted to the MCP application receives the configured Worker role. The read role
 can list and get content. The draft role adds draft creation and editing. The
 publish role adds publishing and edits to existing live content. Start with
 read and enable write access after checking the isolated staging GitHub target.
@@ -208,7 +212,7 @@ A synchronous lock prevents duplicate UI submissions. Cancelling/interrupting an
 
 ### Media API
 
-All routes are under the existing `/api/admin` Access application and require verified JWT signature/issuer/audience/expiry and the same administrator allowlist. `LOCAL_ADMIN` cannot bypass media authentication. Mutations require same-origin `Origin`, JSON, Zod validation and bounded streaming request reads. POST bodies are capped at 1,100,000 bytes (including base64); other media mutation bodies are capped at 4096 bytes. Preview responses are `image/webp`, `no-store`, `nosniff` and carry a restrictive CSP. No remote URL fetch or arbitrary upload format is accepted.
+All routes are under the existing `/api/admin` Access application and require verified JWT signature/issuer/audience/expiry and a human email identity. The browser CMS administrator allowlist lives in Access. `LOCAL_ADMIN` cannot bypass media authentication. Mutations require same-origin `Origin`, JSON, Zod validation and bounded streaming request reads. POST bodies are capped at 1,100,000 bytes (including base64); other media mutation bodies are capped at 4096 bytes. Preview responses are `image/webp`, `no-store`, `nosniff` and carry a restrictive CSP. No remote URL fetch or arbitrary upload format is accepted.
 
 | Method | Route                               | Purpose                                                                                  |
 | ------ | ----------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -303,7 +307,7 @@ Date publication validates the programme and settings at a single Git commit, ch
 | GET    | `/api/admin/settings` | `{ settings, sha, programme?, programmeError? }`                                                      |
 | PUT    | `/api/admin/settings` | `{ settings, sha, programmeSha?, acknowledgeDemonstration? }`, returns `{ settings, sha, commitSha }` |
 
-Only the exact `src/data/site.json` path can be read/written; no client path, repository, branch or template fields are accepted. GET/PUT share existing verified Cloudflare Access JWT checks and administrator allowlisting. `LOCAL_ADMIN` never bypasses settings authorization. PUT requires an exact same-origin Origin header, JSON, strict Zod validation and a bounded 24,000-byte request. Stored settings are also capped at 24,000 UTF-8 bytes. Responses are `no-store`/`nosniff`; field-level validation, conflicts, rate limits with retry hints and sanitized backend errors use the established CMS response conventions. Repository corruption is not silently replaced with competing defaults.
+Only the exact `src/data/site.json` path can be read/written; no client path, repository, branch or template fields are accepted. GET/PUT share existing verified Cloudflare Access JWT checks and human email identity checks; the administrator allowlist lives in Access. `LOCAL_ADMIN` never bypasses settings authorization. PUT requires an exact same-origin Origin header, JSON, strict Zod validation and a bounded 24,000-byte request. Stored settings are also capped at 24,000 UTF-8 bytes. Responses are `no-store`/`nosniff`; field-level validation, conflicts, rate limits with retry hints and sanitized backend errors use the established CMS response conventions. Repository corruption is not silently replaced with competing defaults.
 
 The provider composes the existing `GitHubContentProvider`, retaining the working native-fetch wrapper, App authentication, configured repository/branch, read retries, mutation behavior and permissions. The public defaults are the initial values in the JSON, taken from the existing homepage rather than a second hidden defaults file. No runtime public API dependency or additional package is introduced.
 
@@ -337,7 +341,7 @@ The implementation now lives under [`modules/cms/`](modules/cms/README.md), a pr
 
 `src/cms/config.js` supplies the collections, metadata schemas, repository directories, settings schema, media directory/URL prefix, recovery namespace and MCP description. `src/cms/admin.tsx` composes the reusable React shell with ACTYPAA branding, field definitions, metadata previews, programme review and the host-owned SubscriberAdmin. Public pages/content/SEO and all convention date utilities/data remain in the host. Existing browser recovery keys are deliberately preserved.
 
-`worker/index.js` continues routing public assets and subscriber requests and mounts the platform through `worker/cms-host.js`. Cloudflare Access policy values and GitHub repository/branch credentials remain host environment bindings. The shared verifier preserves signed claims/audience/expiry and allowlisting; the MCP audience remains separate. Subscriber-only local development policy never bypasses CMS/MCP verification. HTTP and MCP content actions share one configured publishing service/provider. Media reference scans use host collection paths, not a built-in Events/Fundraising list.
+`worker/index.js` continues routing public assets and subscriber requests and mounts the platform through `worker/cms-host.js`. Cloudflare Access policy values and GitHub repository/branch credentials remain host environment bindings. The shared verifier preserves signed claims/audience/expiry and human email validation; browser and MCP operator eligibility come from Access policies, with separate application audiences. Subscriber-only local development policy never bypasses CMS/MCP verification. HTTP and MCP content actions share one configured publishing service/provider. Media reference scans use host collection paths, not a built-in Events/Fundraising list.
 
 Convention settings cross-document validation remains in `worker/settings/dependency.js` and `worker/settings/programme.js`. The portable settings service owns exact-path writes, optimistic file SHA checks, snapshot commits and non-forced ref updates; the host callback owns programme rules, demonstration acknowledgement and reviewed programme SHA. No programme logic or subscriber operations were moved into the platform.
 

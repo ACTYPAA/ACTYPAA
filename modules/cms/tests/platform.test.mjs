@@ -24,7 +24,7 @@ import { serializeContent } from "../worker/cms/documents.js";
 import { GitHubMediaProvider, base64 } from "../worker/media/provider.js";
 import { GitHubSettingsProvider } from "../worker/settings/provider.js";
 import { pluginServer } from "../worker/cms/plugin.js";
-import { isAllowedEmail, verifyAdminToken } from "../security.js";
+import { verifyAdminToken } from "../security.js";
 const metadataSchema = z
   .object({
     title: z.string().min(1),
@@ -296,7 +296,6 @@ test("HTTP CMS and MCP tools share one configured content publishing service", a
   const platform = createCmsPlatform({
     config,
     authorise: async () => true,
-    isAllowedEmail,
   });
   const provider = platform.services(hostEnv).content,
     calls = [];
@@ -366,7 +365,6 @@ test("route mounting fails closed and leaves assets and subscriber APIs to the h
   const platform = createCmsPlatform({
     config,
     authorise: async () => false,
-    isAllowedEmail,
   });
   const hostEnv = {
     ...env(),
@@ -410,7 +408,6 @@ test("JWT identity and audience policies are provided per host and cannot inheri
     policy = {
       ACCESS_TEAM_DOMAIN: "docs-team.cloudflareaccess.com",
       ACCESS_AUD: "docs-browser",
-      CMS_ADMIN_EMAILS: "editor@docs.example",
     };
   const token = await new SignJWT({ email: "editor@docs.example" })
     .setProtectedHeader({ alg: "RS256" })
@@ -421,15 +418,15 @@ test("JWT identity and audience policies are provided per host and cannot inheri
     .setExpirationTime("2m")
     .sign(privateKey);
   assert.equal(await verifyAdminToken(token, publicKey, policy, true), true);
-  assert.equal(
-    await verifyAdminToken(
-      token,
-      publicKey,
-      { ...policy, CMS_ADMIN_EMAILS: "other@other.example" },
-      true,
-    ),
-    false,
-  );
+  const newEditor = await new SignJWT({ email: "new-editor@docs.example" })
+    .setProtectedHeader({ alg: "RS256" })
+    .setIssuer(issuer)
+    .setAudience("docs-browser")
+    .setSubject("new-editor")
+    .setIssuedAt()
+    .setExpirationTime("2m")
+    .sign(privateKey);
+  assert.equal(await verifyAdminToken(newEditor, publicKey, policy, true), true);
   await assert.rejects(() =>
     verifyAdminToken(
       token,
@@ -438,7 +435,14 @@ test("JWT identity and audience policies are provided per host and cannot inheri
       true,
     ),
   );
-  assert.equal(isAllowedEmail("editor@docs.example", {}), false);
+  await assert.rejects(() =>
+    verifyAdminToken(
+      token,
+      publicKey,
+      { ...policy, ACCESS_TEAM_DOMAIN: "other-team.cloudflareaccess.com" },
+      true,
+    ),
+  );
 });
 test("all module source imports stay within the module or declared packages", async () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -554,7 +558,6 @@ test("HTTP collection and dashboard expose a genuinely missing collection as an 
     platform = createCmsPlatform({
       config,
       authorise: async () => true,
-      isAllowedEmail,
     });
   authenticated(platform.services(hostEnv).content, async (url) => {
     if (url.includes("/contents/")) return new Response("", { status: 404 });

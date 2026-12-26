@@ -5,10 +5,7 @@ import {
   requireResend,
   SubscriberError,
 } from "./subscribers.js";
-import {
-  createAccessAuthorizer,
-  isAllowedEmail,
-} from "../modules/cms/security.js";
+import { createAccessAuthorizer } from "../modules/cms/security.js";
 import { siteOrigin } from "../src/data/site-identity.mjs";
 import { createHostCms } from "./cms-host.js";
 const headers = {
@@ -25,10 +22,7 @@ export async function authorised(request, env, cms = false) {
   if (!cms && local(new URL(request.url), env)) return true;
   return accessAuthorise(request, env, cms);
 }
-export {
-  verifyAdminToken,
-  isAllowedEmail as isCommitteeEmail,
-} from "../modules/cms/security.js";
+export { verifyAdminToken } from "../modules/cms/security.js";
 
 export function csv(rows) {
   const fields = ["id", "name", "email", "subscribedAt", "source", "status"];
@@ -137,7 +131,7 @@ export default {
       );
     }
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    const cms = createHostCms(authorised, isAllowedEmail);
+    const cms = createHostCms(authorised);
     if (url.pathname === "/mcp") return cms.handle(request, env);
     const admin =
       path === "/admin" ||
