@@ -1,0 +1,110 @@
+name: Documentation wiki
+
+on:
+  push:
+    paths:
+      - 'docs/**'
+      - 'README.md'
+      - 'scripts/sync-wiki.mjs'
+      - 'tests/wiki.test.mjs'
+      - '.github/workflows/wiki.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'README.md'
+      - 'scripts/sync-wiki.mjs'
+      - 'tests/wiki.test.mjs'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+    inputs:
+      adopt_existing:
+        description: 'Replace existing unmarked wiki pages that match generated names (first run only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Test synchroniser
+        run: node --test tests/wiki.test.mjs
+      - name: Validate documentation
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/sync-wiki.mjs --check --branch "$DEFAULT_BRANCH"
+
+  publish:
+    needs: validate
+    if: >-
+      github.ref_type == 'branch' &&
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.WIKI_SYNC_ENABLED == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: wiki-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validate latest default-branch checkout
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          node --test tests/wiki.test.mjs
+          node scripts/sync-wiki.mjs --check --branch "$DEFAULT_BRANCH"
+      - name: Synchronise wiki
+        shell: bash
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN || github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ADOPT_EXISTING: ${{ github.event_name == 'workflow_dispatch' && inputs.adopt_existing }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d "$RUNNER_TEMP/wiki-sync.XXXXXX")"
+          trap 'rm -rf "$temp"' EXIT
+          export GIT_ASKPASS="$temp/askpass"
+          cat > "$GIT_ASKPASS" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *Password*) printf '%s\n' "$WIKI_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$GIT_ASKPASS"
+          wiki="$temp/wiki"
+          git -c credential.helper= clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki"
+          args=(--output "$wiki" --branch "$DEFAULT_BRANCH")
+          if [[ "$ADOPT_EXISTING" == true ]]; then
+            args+=(--adopt-existing)
+          fi
+          node scripts/sync-wiki.mjs "${args[@]}"
+          git -C "$wiki" config user.name 'github-actions[bot]'
+          git -C "$wiki" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$wiki" add -A
+          if git -C "$wiki" diff --cached --quiet; then
+            echo 'Wiki already up to date.'
+            exit 0
+          fi
+          git -C "$wiki" commit -m "docs: sync wiki from $(git rev-parse --short HEAD)"
+          git -C "$wiki" -c credential.helper= push origin HEAD
