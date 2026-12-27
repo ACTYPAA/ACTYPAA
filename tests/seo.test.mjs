@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
+import { relative, join, sep } from "node:path";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { parse, walkSync } from "ultrahtml";
@@ -147,13 +148,17 @@ test("production sitemap, document metadata, links and image assets agree", asyn
   ]);
   const urls = locations(await read("dist/sitemap-0.xml"));
   const files = new Set(
-    (await readdir("dist", { recursive: true, withFileTypes: true }))
+    (
+      await readdir("dist", {
+        recursive: true,
+        withFileTypes: true,
+      })
+    )
       .filter((entry) => entry.isFile())
-      .map(
-        (entry) =>
-          entry.parentPath.slice("dist".length).replace(/^\//, "") +
-          (entry.parentPath === "dist" ? "" : "/") +
-          entry.name,
+      .map((entry) =>
+        relative("dist", join(entry.parentPath, entry.name))
+          .split(sep)
+          .join("/"),
       ),
   );
   const pages = await builtRoutes(files, (file) => read("dist/" + file));
