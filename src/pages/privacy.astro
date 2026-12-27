@@ -6,9 +6,7 @@ import "../styles/content.css";
 const page = await getEntry("pages", "privacy");
 
 if (!page || page.data.draft) {
-  throw new Error(
-    "The published privacy policy is missing."
-  );
+  throw new Error("The published privacy policy is missing.");
 }
 
 const { Content } = await render(page);
@@ -28,15 +26,14 @@ const lastUpdated = new Intl.DateTimeFormat("en-AU", {
   <section class="section">
     <article class="container narrow">
       <header class="content-heading">
-        <p class="eyebrow">
-          Your privacy matters
-        </p>
+        <p class="eyebrow">Your privacy matters</p>
 
         <h1>{page.data.title}</h1>
 
         <p>
           <small>
-            Last updated: <time datetime={page.data.published.toISOString()}>
+            Last updated:{" "}
+            <time datetime={page.data.published.toISOString()}>
               {lastUpdated}
             </time>
           </small>

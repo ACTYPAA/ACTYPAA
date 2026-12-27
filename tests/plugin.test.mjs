@@ -77,7 +77,9 @@ test("MCP accepts Access-authorised operators without an email allowlist and rej
   assert.equal(
     await authorised(
       new Request("http://localhost/api/admin/content/events", {
-        headers: { "Cf-Access-Authenticated-User-Email": "editor@example.test" },
+        headers: {
+          "Cf-Access-Authenticated-User-Email": "editor@example.test",
+        },
       }),
       { ...env, LOCAL_ADMIN: "true" },
       true,

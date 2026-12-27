@@ -141,7 +141,6 @@ Future extraction should:
 
 Remaining coupling is intentional: the GitHub/Cloudflare deployment model, current content envelope, two-level settings editor, fixed API mount URLs, shared CSS-variable names and source compilation. ACTYPAA's old `worker/{cms,media,settings}` and `src/components/admin` imports remain thin host adapters for current tests/callers; new integrations should use the module entrypoints. Dependency locking/CI, CSS namespacing and navigation integrity are now implemented. No repository, submodule, remote, deployment or production configuration was created or changed. Remaining extraction decisions include package/repository ownership, release/versioning policy, migration of legacy host import adapters, a standalone browser/Worker harness, and pinning/updating the authorised future submodule revision.
 
-
 ### Browser image encoder
 
 `react/media-client.ts` prefers native WebP and lazily imports `react/webp-encoder.ts` when canvas returns PNG/null or cannot encode. `@jsquash/webp` owns the Wasm codec; `wasm-feature-detect` is its transitive dependency. Both package lockfiles track this addition without upgrading existing entries. Consumers must bundle the `*.wasm?url` imports as same-origin static assets (Vite/Astro do so), serve Wasm with `application/wasm`, and retain the existing input/output limits and independent server validation. No encoder or browser code is added to the Worker graph.

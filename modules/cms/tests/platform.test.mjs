@@ -426,7 +426,10 @@ test("JWT identity and audience policies are provided per host and cannot inheri
     .setIssuedAt()
     .setExpirationTime("2m")
     .sign(privateKey);
-  assert.equal(await verifyAdminToken(newEditor, publicKey, policy, true), true);
+  assert.equal(
+    await verifyAdminToken(newEditor, publicKey, policy, true),
+    true,
+  );
   await assert.rejects(() =>
     verifyAdminToken(
       token,

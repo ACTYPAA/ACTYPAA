@@ -176,13 +176,7 @@ export function pluginServer(provider, origin, scopes, config) {
   return server;
 }
 
-export async function pluginApi(
-  request,
-  env,
-  authorised,
-  config,
-  services,
-) {
+export async function pluginApi(request, env, authorised, config, services) {
   const url = new URL(request.url);
   const audience = env.CMS_PLUGIN_ACCESS_AUD;
   const role = env.CMS_PLUGIN_ROLE ?? "read";
