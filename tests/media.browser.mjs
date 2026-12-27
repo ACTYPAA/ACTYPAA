@@ -530,13 +530,11 @@ try {
     .click();
   assert.equal(wasmRequests.length, wasmCount);
   await page.waitForFunction(() => window.__activeImageUrls.size === 0);
-  await page
-    .getByLabel("Choose image", { exact: true })
-    .setInputFiles({
-      name: "Too large.png",
-      mimeType: "image/png",
-      buffer: Buffer.alloc(12 * 1024 * 1024 + 1),
-    });
+  await page.getByLabel("Choose image", { exact: true }).setInputFiles({
+    name: "Too large.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(12 * 1024 * 1024 + 1),
+  });
   await page
     .getByText("Choose an image smaller than 12 MiB.", { exact: true })
     .waitFor();

@@ -87,20 +87,20 @@ See [security and privacy](docs/operations/security.md), [configuration](docs/op
 
 Maintain documentation as part of the same change as the implementation. Update the relevant canonical document when behaviour, interfaces, permissions, configuration, limits, data formats or operational procedures change.
 
-| Change area | Documentation to consult and update as applicable |
-| --- | --- |
-| Project architecture, module boundaries or host extensions | [Architecture](docs/architecture/overview.md), [CMS module](docs/architecture/cms-module.md) |
-| Local development, dependencies, tests or fixtures | [Local development](docs/development/getting-started.md), [Testing](docs/development/testing.md) |
-| Events, Fundraising or Markdown editing | [Content editing](docs/administration/content.md), [Content API](docs/reference/content-api.md) |
-| Media Library, image processing or storage | [Media Library](docs/administration/media.md), [Media architecture](docs/architecture/media.md), [Media API](docs/reference/media-api.md) |
-| Site Settings or programme/date validation | [Site Settings](docs/administration/site-settings.md), [Programme rules](docs/architecture/programme.md), [Settings API](docs/reference/settings-api.md) |
-| Recovery, conflicts or publication status | [Recovery](docs/administration/recovery.md), [Publication status](docs/administration/publication.md), [Deployment](docs/operations/deployment.md) |
-| Subscribers, Turnstile or Resend | [Subscriber administration](docs/administration/subscribers.md), [Subscriptions API](docs/reference/subscriptions.md), [Subscriber configuration](docs/operations/subscriber-configuration.md) |
-| Legacy subscriber migration | [R2 migration](docs/operations/r2-migration.md) |
-| MCP integration or roles | [MCP integration](docs/reference/mcp.md) |
+| Change area                                                 | Documentation to consult and update as applicable                                                                                                                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project architecture, module boundaries or host extensions  | [Architecture](docs/architecture/overview.md), [CMS module](docs/architecture/cms-module.md)                                                                                                          |
+| Local development, dependencies, tests or fixtures          | [Local development](docs/development/getting-started.md), [Testing](docs/development/testing.md)                                                                                                      |
+| Events, Fundraising or Markdown editing                     | [Content editing](docs/administration/content.md), [Content API](docs/reference/content-api.md)                                                                                                       |
+| Media Library, image processing or storage                  | [Media Library](docs/administration/media.md), [Media architecture](docs/architecture/media.md), [Media API](docs/reference/media-api.md)                                                             |
+| Site Settings or programme/date validation                  | [Site Settings](docs/administration/site-settings.md), [Programme rules](docs/architecture/programme.md), [Settings API](docs/reference/settings-api.md)                                              |
+| Recovery, conflicts or publication status                   | [Recovery](docs/administration/recovery.md), [Publication status](docs/administration/publication.md), [Deployment](docs/operations/deployment.md)                                                    |
+| Subscribers, Turnstile or Resend                            | [Subscriber administration](docs/administration/subscribers.md), [Subscriptions API](docs/reference/subscriptions.md), [Subscriber configuration](docs/operations/subscriber-configuration.md)        |
+| Legacy subscriber migration                                 | [R2 migration](docs/operations/r2-migration.md)                                                                                                                                                       |
+| MCP integration or roles                                    | [MCP integration](docs/reference/mcp.md)                                                                                                                                                              |
 | Worker variables, permissions, authentication or deployment | [Configuration](docs/operations/configuration.md), [Configuration index](docs/reference/configuration-index.md), [Security](docs/operations/security.md), [Deployment](docs/operations/deployment.md) |
-| SEO, indexing, analytics or event metadata | [Website SEO](docs/operations/seo.md) |
-| Maintenance, ownership or service handover | [Maintenance and handover](docs/operations/handover.md) |
+| SEO, indexing, analytics or event metadata                  | [Website SEO](docs/operations/seo.md)                                                                                                                                                                 |
+| Maintenance, ownership or service handover                  | [Maintenance and handover](docs/operations/handover.md)                                                                                                                                               |
 
 - Keep the root README concise and use [docs/index.md](docs/index.md) for navigation. Update links and the index when adding, moving or removing documentation.
 - Separate committee instructions from technical references. Link to the canonical procedure or contract rather than duplicating detailed information.

@@ -10,4 +10,4 @@ draft: false
 
 ## Support the fixture
 
-A test appeal with *Markdown* and a [safe link](https://example.com).
+A test appeal with _Markdown_ and a [safe link](https://example.com).

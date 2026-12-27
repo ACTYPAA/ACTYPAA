@@ -39,13 +39,7 @@ export function createCmsPlatform({
   async function handle(request, env) {
     if (!matches(request)) return null;
     if (new URL(request.url).pathname === "/mcp")
-      return pluginApi(
-        request,
-        env,
-        authorise,
-        config,
-        services(env),
-      );
+      return pluginApi(request, env, authorise, config, services(env));
     if (!(await authorise(request, env, true)))
       return Response.json(
         { error: "An authorised committee identity is required." },

@@ -4,14 +4,14 @@ For technical administrators. Value definitions, permissions and setup instructi
 
 ## Variables by scope
 
-| Scope | Names |
-| --- | --- |
-| CMS GitHub App | `GITHUB_APP_ID`, `GITHUB_INSTALLATION_ID`, `GITHUB_PRIVATE_KEY`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, optional `GITHUB_DEPLOYMENT_CHECK` |
-| Access | `CMS_ADMIN_EMAILS`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
-| MCP | `CMS_PLUGIN_RESOURCE`, `CMS_PLUGIN_ACCESS_AUD`, `CMS_PLUGIN_EMAIL`, `CMS_PLUGIN_ROLE` |
-| Subscriptions | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `RESEND_SEGMENT_ID` |
-| Build revision | `WORKERS_CI_COMMIT_SHA`, `CF_PAGES_COMMIT_SHA`, `SITE_COMMIT_SHA` |
-| Local development only | `LOCAL_ADMIN` (subscriber loopback bypass only; never CMS/MCP) |
+| Scope                  | Names                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CMS GitHub App         | `GITHUB_APP_ID`, `GITHUB_INSTALLATION_ID`, `GITHUB_PRIVATE_KEY`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, optional `GITHUB_DEPLOYMENT_CHECK` |
+| Access                 | `CMS_ADMIN_EMAILS`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`                                                                                              |
+| MCP                    | `CMS_PLUGIN_RESOURCE`, `CMS_PLUGIN_ACCESS_AUD`, `CMS_PLUGIN_EMAIL`, `CMS_PLUGIN_ROLE`                                                               |
+| Subscriptions          | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `RESEND_SEGMENT_ID`                                                          |
+| Build revision         | `WORKERS_CI_COMMIT_SHA`, `CF_PAGES_COMMIT_SHA`, `SITE_COMMIT_SHA`                                                                                   |
+| Local development only | `LOCAL_ADMIN` (subscriber loopback bypass only; never CMS/MCP)                                                                                      |
 
 ## Related documentation
 
